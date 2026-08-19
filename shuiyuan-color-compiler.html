@@ -1,0 +1,467 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>廚房裡的足跡色碼翻譯機</title>
+
+<!-- Google Analytics (kitchentraces.art) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Z11JV18R0E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-Z11JV18R0E');
+</script>
+
+<style>
+  @font-face{font-family:'Cubic11';src:url('https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11/fonts/web/Cubic_11.woff2')format('woff2');font-display:swap;}
+  :root{--bg:#0a1124;--panel:#131d3a;--line:#3e5c94;--ink:#c9d6f0;--dim:#6f86b8;--acc:#86a4e7;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 'Cubic11',ui-monospace,'Courier New',monospace;padding:20px;display:flex;flex-direction:column;align-items:center;}
+  main{width:100%;max-width:560px;}
+  h1{font-size:20px;font-weight:400;letter-spacing:3px;text-align:center;margin:8px 0 2px;}
+  h1 b{color:var(--acc);font-weight:400;}
+  .sub{color:var(--dim);font-size:13px;text-align:center;margin:0 0 18px;}
+  .tabs{display:flex;gap:8px;margin-bottom:16px;}
+  .tabs button{flex:1;padding:10px;font:inherit;font-size:15px;letter-spacing:1px;background:var(--panel);color:var(--dim);border:1px solid var(--line);border-radius:8px;cursor:pointer;}
+  .tabs button.on{background:var(--acc);color:#0a1124;border-color:var(--acc);}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;}
+  textarea{width:100%;height:64px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;resize:vertical;}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;}
+  button.act{background:var(--acc);color:#0a1124;border:0;border-radius:8px;padding:9px 18px;font:inherit;font-size:15px;cursor:pointer;}
+  button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;}
+  label.f{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);}
+  input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px;}
+  .frame{background:#0a1124;border:2px solid #3e5c94;border-radius:10px;padding:14px;margin-top:14px;overflow:auto;}
+  canvas{image-rendering:pixelated;display:block;max-width:100%;margin:0 auto;}
+  .hint{color:var(--dim);font-size:13px;line-height:1.6;}
+  details{margin-top:10px;}
+  summary{color:var(--dim);font-size:13px;cursor:pointer;}
+  table{border-collapse:collapse;font-size:14px;margin-top:6px;}
+  td{padding:3px 8px;border-bottom:1px solid var(--line);}
+  td input{width:76px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit;}
+  td select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit;}
+  .step{font-size:14px;color:var(--dim);margin:12px 0 6px;}
+  .step b{color:var(--acc);font-weight:400;}
+  .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .sw button{height:56px;border-radius:8px;border:2px solid transparent;cursor:pointer;font:inherit;font-size:12px;color:rgba(255,255,255,.85);display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;}
+  .sw button[data-light]{color:rgba(0,0,0,.65);}
+  .sw button.picked{border-color:var(--acc);}
+  .colprev{width:64px;height:96px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 auto;}
+  .colprev div{height:50%;}
+  .out{font-size:30px;letter-spacing:4px;line-height:1.5;min-height:52px;text-align:center;padding:8px 4px;word-break:break-all;}
+  .ctr{display:flex;gap:10px;justify-content:center;margin-top:6px;}
+  .hidden{display:none;}
+  footer{color:#45588a;font-size:12px;text-align:center;margin-top:22px;letter-spacing:1px;}
+</style>
+
+<main>
+<h1>廚房裡的足跡<b>色碼翻譯機</b></h1>
+<p class="sub">市場的牆會說話 — 顏色是注音,足跡是空格</p>
+
+<div class="tabs">
+  <button id="tabDec" class="on">讀牆 · 色塊→文字</button>
+  <button id="tabEnc">寫牆 · 文字→色塊</button>
+</div>
+
+<!-- ============ 解碼:讀牆 ============ -->
+<section id="dec" class="panel">
+  <p class="hint">找到牆上的一根色欄:每根色欄分<b>上、下</b>兩格。先點它的上格顏色,再點下格顏色,注音就會出現。看到 🐾 就按足跡鍵換下一個字。</p>
+
+  <div class="step">第一步:<b id="stepText">點「上格」的顏色</b></div>
+  <div class="sw" id="swatches"></div>
+
+  <div class="row" style="justify-content:center;margin-top:14px">
+    <div class="colprev"><div id="pvUp" style="background:#1b2747"></div><div id="pvLo" style="background:#1b2747"></div></div>
+  </div>
+
+  <div class="out" id="output"></div>
+  <div class="ctr">
+    <button class="ghost" id="pawBtn">🐾 換字</button>
+    <button class="ghost" id="delBtn">⌫ 退回</button>
+    <button class="ghost" id="clrBtn">清除</button>
+  </div>
+  <div class="frame" style="padding:8px"><canvas id="stripCv" height="0"></canvas></div>
+
+  <div class="row" style="justify-content:center;margin-top:14px">
+    <button class="act" id="photoBtn">📷 拍照解讀</button>
+    <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
+  </div>
+  <div id="photoPanel" class="hidden">
+    <p class="hint" id="photoHint">請盡量<b>正對</b>色帶拍攝。照片載入後,先點色帶的<b>左上角</b>,再點<b>右下角</b>,就會自動翻譯。</p>
+    <div class="frame" style="padding:8px"><canvas id="photoCv" style="cursor:crosshair;touch-action:manipulation"></canvas></div>
+    <div class="ctr">
+      <button class="ghost" id="photoReset">重新框選</button>
+      <button class="ghost" id="wbBtn">校色(點照片中的晨霧白)</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 編碼:寫牆 ============ -->
+<section id="enc" class="panel hidden">
+  <textarea id="src" placeholder="輸入想寫上牆的話⋯">貓咪,你要帶我去哪裡?</textarea>
+  <div class="row">
+    <button class="act" id="convert">譯成色塊</button>
+    <label class="f"><input type="checkbox" id="labels" checked> 對照字幕</label>
+    <label class="f"><input type="checkbox" id="bgTrans"> 透明背景</label>
+  </div>
+  <details><summary>修改注音(破音字用)</summary><div id="tablebox"></div></details>
+  <div class="frame"><canvas id="cv"></canvas></div>
+  <div class="row" style="justify-content:center">
+    <button class="ghost" id="exportBtn">匯出 PNG(10× 無損放大)</button>
+  </div>
+  <p class="hint" id="libstate" style="text-align:center"></p>
+</section>
+
+<footer>水源市場 ・ 廚房裡的足跡會帶我通往哪裡?</footer>
+</main>
+
+<script>
+/* ==================== 系統設定 ==================== */
+const PALETTE=[
+ {name:'茄夜紫',hex:'#47305e'},{name:'晨霧白',hex:'#faf3f0',light:1},
+ {name:'洛神紅',hex:'#b8536e'},{name:'薑黃',hex:'#eecb82',light:1},
+ {name:'蔥綠',hex:'#8ac79e',light:1},{name:'帆布藍',hex:'#86a4e7',light:1},
+ {name:'芋頭紫',hex:'#8d7ca3'},{name:'木瓜橘',hex:'#f0906b',light:1},
+];
+const ZHUYIN=[...'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㄧㄨㄩ'];
+const PUNCT={'、':55,',':56,',':56,'。':57,'.':57,'!':58,'!':58,'?':63,'?':63};
+const CODE2PUNCT={55:'、',56:',',57:'。',58:'!',63:'?'};
+const TONE_W={1:2,2:3,3:4,4:1,5:1};       // 聲調→欄寬(格)
+const NEUTRAL_ALPHA=0.45;                  // 輕聲透明度
+const CELL=12,UP_H=3,LO_H=3,ROW_MAX=38;    // 編碼預覽尺寸
+const EXPORT_SCALE=10;                     // 匯出倍率
+const FALLBACK_DICT={貓:'ㄇㄠ1',咪:'ㄇㄧ1',你:'ㄋㄧ3',要:'ㄧㄠ4',帶:'ㄉㄞ4',我:'ㄨㄛ3',去:'ㄑㄩ4',哪:'ㄋㄚ3',裡:'ㄌㄧ3'};
+/* ================================================== */
+
+const $=id=>document.getElementById(id);
+
+/* ---------- 分頁 ---------- */
+$('tabDec').onclick=()=>{sw(true)};
+$('tabEnc').onclick=()=>{sw(false)};
+function sw(dec){
+  $('dec').classList.toggle('hidden',!dec);
+  $('enc').classList.toggle('hidden',dec);
+  $('tabDec').classList.toggle('on',dec);
+  $('tabEnc').classList.toggle('on',!dec);
+}
+
+/* ==================== 解碼:讀牆 ==================== */
+let cols=[];        // {up,lo} 或 'paw'
+let curUp=null;
+
+const swBox=$('swatches');
+PALETTE.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.style.background=p.hex; b.textContent=p.name;
+  if(p.light)b.dataset.light=1;
+  b.onclick=()=>pick(i,b);
+  swBox.appendChild(b);
+});
+
+function pick(i){
+  if(curUp===null){
+    curUp=i;
+    $('pvUp').style.background=PALETTE[i].hex;
+    $('stepText').textContent='再點「下格」的顏色';
+  }else{
+    cols.push({up:curUp,lo:i});
+    curUp=null;
+    $('pvUp').style.background='#1b2747';
+    $('pvLo').style.background='#1b2747';
+    $('stepText').textContent='點「上格」的顏色';
+    refreshDecode();
+  }
+}
+$('pawBtn').onclick=()=>{ if(cols.length&&cols[cols.length-1]!=='paw'){cols.push('paw');refreshDecode();} };
+$('delBtn').onclick=()=>{ if(curUp!==null){curUp=null;$('pvUp').style.background='#1b2747';$('stepText').textContent='點「上格」的顏色';} else {cols.pop();refreshDecode();} };
+$('clrBtn').onclick=()=>{ cols=[];curUp=null;refreshDecode();$('pvUp').style.background='#1b2747';$('stepText').textContent='點「上格」的顏色'; };
+
+/* ---------- 拍照解讀 ---------- */
+let photoPts=[], wbGain=[1,1,1], wbMode=false, photoLoaded=false;
+$('photoBtn').onclick=()=>$('photoInput').click();
+$('photoInput').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const img=new Image();
+  img.onload=()=>{
+    const cv=$('photoCv'),MAX=900;
+    const sc=Math.min(1,MAX/img.width);
+    cv.width=img.width*sc; cv.height=img.height*sc;
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    photoLoaded=true; photoPts=[]; wbGain=[1,1,1];
+    $('photoPanel').classList.remove('hidden');
+    $('photoHint').innerHTML='先點色帶的<b>左上角</b>,再點<b>右下角</b>。';
+    URL.revokeObjectURL(img.src);
+  };
+  img.src=URL.createObjectURL(f);
+  e.target.value='';
+};
+$('photoReset').onclick=()=>{ if(!photoLoaded)return; photoPts=[]; redrawPhoto(); $('photoHint').innerHTML='先點色帶的<b>左上角</b>,再點<b>右下角</b>。'; };
+$('wbBtn').onclick=()=>{ if(!photoLoaded)return; wbMode=true; $('photoHint').innerHTML='點一下照片中確定是<b>晨霧白</b>的色塊。'; };
+
+let photoSrc=null; // 保留原始畫面供重繪
+function redrawPhoto(){
+  const cv=$('photoCv'),ctx=cv.getContext('2d');
+  if(photoSrc)ctx.putImageData(photoSrc,0,0);
+  ctx.strokeStyle='#86a4e7';ctx.lineWidth=2;
+  photoPts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,6,0,7);ctx.stroke();});
+  if(photoPts.length===2){
+    const[a,b]=photoPts;
+    ctx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));
+  }
+}
+$('photoCv').addEventListener('click',e=>{
+  if(!photoLoaded)return;
+  const cv=$('photoCv'),r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*cv.width/r.width, y=(e.clientY-r.top)*cv.height/r.height;
+  const ctx=cv.getContext('2d');
+  if(!photoSrc)photoSrc=ctx.getImageData(0,0,cv.width,cv.height);
+  if(wbMode){ // 白平衡:以點到的像素校正到晨霧白
+    const d=ctx.getImageData(Math.round(x)-2,Math.round(y)-2,5,5).data;
+    let r0=0,g0=0,b0=0;for(let i=0;i<d.length;i+=4){r0+=d[i];g0+=d[i+1];b0+=d[i+2];}
+    const n=d.length/4;r0/=n;g0/=n;b0/=n;
+    wbGain=[250/Math.max(r0,1),243/Math.max(g0,1),240/Math.max(b0,1)];
+    wbMode=false;
+    $('photoHint').innerHTML='已校色。'+(photoPts.length===2?'重新掃描中⋯':'請點色帶的<b>左上角</b>與<b>右下角</b>。');
+    if(photoPts.length===2)scanStrip();
+    return;
+  }
+  if(photoPts.length>=2)photoPts=[];
+  photoPts.push({x,y});
+  redrawPhoto();
+  if(photoPts.length===2)scanStrip();
+});
+
+function classify(r,g,b){
+  r=Math.min(255,r*wbGain[0]);g=Math.min(255,g*wbGain[1]);b=Math.min(255,b*wbGain[2]);
+  let best=-1,bd=1e9;
+  PALETTE.forEach((p,i)=>{
+    const pr=parseInt(p.hex.slice(1,3),16),pg=parseInt(p.hex.slice(3,5),16),pb=parseInt(p.hex.slice(5,7),16);
+    const rm=(r+pr)/2,dr=r-pr,dg=g-pg,db=b-pb;
+    const d=Math.sqrt((2+rm/256)*dr*dr+4*dg*dg+(2+(255-rm)/256)*db*db); // redmean 近似感知距離
+    if(d<bd){bd=d;best=i;}
+  });
+  return bd>110?-1:best; // 距離太遠視為背景/非色塊(門檻經模擬校準)
+}
+function sampleAvg(data,W,x,y){
+  let r=0,g=0,b=0,n=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const i=((y+dy)*W+(x+dx))*4;
+    if(i<0||i>=data.length)continue;
+    r+=data[i];g+=data[i+1];b+=data[i+2];n++;
+  }
+  return[r/n,g/n,b/n];
+}
+function scanStrip(){
+  const cv=$('photoCv'),ctx=cv.getContext('2d');
+  const[a,b]=photoPts;
+  const x0=Math.round(Math.min(a.x,b.x)),y0=Math.round(Math.min(a.y,b.y));
+  const w=Math.round(Math.abs(b.x-a.x)),h=Math.round(Math.abs(b.y-a.y));
+  if(w<20||h<10){$('photoHint').innerHTML='框選範圍太小,請重新點<b>左上角</b>與<b>右下角</b>。';photoPts=[];redrawPhoto();return;}
+  const img=ctx.getImageData(0,0,cv.width,cv.height).data,W=cv.width;
+  const yU=y0+Math.round(h*0.27), yL=y0+Math.round(h*0.73);
+  const step=Math.max(1,Math.floor(w/240));
+  const pairs=[];
+  for(let x=x0;x<x0+w;x+=step){
+    const[ur,ug,ub]=sampleAvg(img,W,x,yU);
+    const[lr,lg,lb]=sampleAvg(img,W,x,yL);
+    pairs.push([classify(ur,ug,ub),classify(lr,lg,lb)]);
+  }
+  // 連續段合併
+  const runs=[];
+  for(const p of pairs){
+    const last=runs[runs.length-1];
+    if(last&&last.up===p[0]&&last.lo===p[1])last.n++;
+    else runs.push({up:p[0],lo:p[1],n:1});
+  }
+  const minRun=Math.max(2,Math.round(pairs.length*0.015));
+  const clean=runs.filter(r=>r.n>=minRun);
+  // 轉為欄序列:背景段=貓掌分隔
+  const out=[];
+  for(const r of clean){
+    const isBg=r.up<0||r.lo<0;
+    if(isBg){ if(out.length&&out[out.length-1]!=='paw')out.push('paw'); }
+    else{
+      const last=out[out.length-1];
+      if(last&&last!=='paw'&&last.up===r.up&&last.lo===r.lo)continue; // 同注音相鄰極少見,視為同一欄
+      out.push({up:r.up,lo:r.lo});
+    }
+  }
+  while(out[0]==='paw')out.shift();
+  while(out[out.length-1]==='paw')out.pop();
+  if(!out.length){$('photoHint').innerHTML='掃不到可辨識的色欄 — 試試<b>校色</b>,或重拍更正面、光線更均勻的照片。';return;}
+  cols=out;curUp=null;refreshDecode();redrawPhoto();
+  $('photoHint').innerHTML=`讀到 ${out.filter(c=>c!=='paw').length} 根色欄。如果結果怪怪的:先<b>校色</b>再重框,或改用上方點色盤手動輸入。`;
+}
+
+
+function refreshDecode(){
+  let s='';
+  for(const c of cols){
+    if(c==='paw'){s+='　';continue;}
+    const code=c.up*8+c.lo;
+    s+= code<37?ZHUYIN[code]:(CODE2PUNCT[code]||'▢');
+  }
+  $('output').textContent=s;
+  // 已輸入色欄的預覽條
+  const cv=$('stripCv'),ctx=cv.getContext('2d'),cell=10;
+  const w=cols.reduce((t,c)=>t+(c==='paw'?2:2),0);
+  cv.width=Math.max(1,w*cell); cv.height=6*cell;
+  cols.reduce((x,c)=>{
+    if(c==='paw'){
+      ctx.fillStyle='#6f86b8';
+      ctx.beginPath();ctx.ellipse(x+cell,3.4*cell,cell*.45,cell*.36,0,0,7);ctx.fill();
+      [[-.45,-.5],[0,-.75],[.45,-.5]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(x+cell+dx*cell,3.4*cell+dy*cell,cell*.18,0,7);ctx.fill();});
+      return x+2*cell;
+    }
+    ctx.fillStyle=PALETTE[c.up].hex;ctx.fillRect(x,0,2*cell,3*cell);
+    ctx.fillStyle=PALETTE[c.lo].hex;ctx.fillRect(x,3*cell,2*cell,3*cell);
+    return x+2*cell;
+  },0);
+}
+
+/* ==================== 編碼:寫牆 ==================== */
+let model=[];
+let engineReady=false;
+const CDN=['https://cdnjs.cloudflare.com/ajax/libs/pinyin-pro/3.26.0/index.min.js',
+ 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.min.js',
+ 'https://unpkg.com/pinyin-pro@3.26.0/dist/index.min.js'];
+(function tryLoad(i){
+  if(i>=CDN.length){$('libstate').textContent='自動注音無法載入,請在「修改注音」手動輸入';return;}
+  const s=document.createElement('script');s.src=CDN[i];
+  s.onload=()=>{engineReady=!!window.pinyinPro;if(!engineReady)tryLoad(i+1);};
+  s.onerror=()=>tryLoad(i+1);
+  document.head.appendChild(s);
+})(0);
+
+const INI={b:'ㄅ',p:'ㄆ',m:'ㄇ',f:'ㄈ',d:'ㄉ',t:'ㄊ',n:'ㄋ',l:'ㄌ',g:'ㄍ',k:'ㄎ',h:'ㄏ',j:'ㄐ',q:'ㄑ',x:'ㄒ',zh:'ㄓ',ch:'ㄔ',sh:'ㄕ',r:'ㄖ',z:'ㄗ',c:'ㄘ',s:'ㄙ'};
+const WHOLE={zhi:'ㄓ',chi:'ㄔ',shi:'ㄕ',ri:'ㄖ',zi:'ㄗ',ci:'ㄘ',si:'ㄙ',er:'ㄦ',yi:'ㄧ',ya:'ㄧㄚ',yo:'ㄧㄛ',ye:'ㄧㄝ',yao:'ㄧㄠ',you:'ㄧㄡ',yan:'ㄧㄢ',yin:'ㄧㄣ',yang:'ㄧㄤ',ying:'ㄧㄥ',yong:'ㄩㄥ',yu:'ㄩ',yue:'ㄩㄝ',yuan:'ㄩㄢ',yun:'ㄩㄣ',wu:'ㄨ',wa:'ㄨㄚ',wo:'ㄨㄛ',wai:'ㄨㄞ',wei:'ㄨㄟ',wan:'ㄨㄢ',wen:'ㄨㄣ',wang:'ㄨㄤ',weng:'ㄨㄥ'};
+const FIN={a:'ㄚ',o:'ㄛ',e:'ㄜ',ai:'ㄞ',ei:'ㄟ',ao:'ㄠ',ou:'ㄡ',an:'ㄢ',en:'ㄣ',ang:'ㄤ',eng:'ㄥ',ong:'ㄨㄥ',i:'ㄧ',ia:'ㄧㄚ',ie:'ㄧㄝ',iao:'ㄧㄠ',iu:'ㄧㄡ',iou:'ㄧㄡ',ian:'ㄧㄢ',in:'ㄧㄣ',iang:'ㄧㄤ',ing:'ㄧㄥ',iong:'ㄩㄥ',u:'ㄨ',ua:'ㄨㄚ',uo:'ㄨㄛ',uai:'ㄨㄞ',ui:'ㄨㄟ',uei:'ㄨㄟ',uan:'ㄨㄢ',un:'ㄨㄣ',uen:'ㄨㄣ',uang:'ㄨㄤ',v:'ㄩ',ve:'ㄩㄝ',ue:'ㄩㄝ',van:'ㄩㄢ',vn:'ㄩㄣ'};
+function p2z(s){
+  s=s.toLowerCase().replace(/ü/g,'v');
+  const m=s.match(/^([a-zv]+)([0-5])?$/); if(!m)return null;
+  let tone=m[2]?+m[2]:5; if(tone===0)tone=5;
+  const body=m[1];
+  if(WHOLE[body])return{z:WHOLE[body],tone};
+  let ini='',rest=body;
+  for(const p of['zh','ch','sh'])if(body.startsWith(p)){ini=p;rest=body.slice(2);break;}
+  if(!ini&&INI[body[0]]){ini=body[0];rest=body.slice(1);}
+  if('jqx'.includes(ini)&&rest[0]==='u')rest='v'+rest.slice(1);
+  if(rest&&!FIN[rest])return null;
+  return{z:(INI[ini]||'')+(FIN[rest]||''),tone};
+}
+
+function parseText(){
+  const text=$('src').value; model=[];
+  const han=[...text].filter(c=>/\p{Script=Han}/u.test(c));
+  let readings={};
+  if(engineReady&&han.length){
+    try{const arr=window.pinyinPro.pinyin(han.join(''),{toneType:'num',type:'array'});
+      han.forEach((c,i)=>{if(arr[i])readings[i]=arr[i];});}catch(e){}
+  }
+  let hi=0;
+  for(const ch of text){
+    if(/\p{Script=Han}/u.test(ch)){
+      let z='',t=1;
+      const py=readings[hi];
+      if(py){const r=p2z(py);if(r){z=r.z;t=r.tone;}}
+      if(!z&&FALLBACK_DICT[ch]){const f=FALLBACK_DICT[ch];z=f.slice(0,-1);t=+f.slice(-1);}
+      model.push({type:'char',ch,zhuyin:z,tone:t});hi++;
+    }
+    else if(PUNCT[ch]!==undefined)model.push({type:'punct',ch,code:PUNCT[ch]});
+    else if(ch==='\n')model.push({type:'break'});
+    else if(ch===' '||ch==='　')model.push({type:'space'});
+  }
+  buildTable(); render();
+}
+function buildTable(){
+  let html='<table>';
+  model.forEach((m,i)=>{
+    if(m.type!=='char')return;
+    html+=`<tr><td>${m.ch}</td><td><input value="${m.zhuyin}" data-i="${i}" data-k="z"></td>
+    <td><select data-i="${i}" data-k="t">${[1,2,3,4,5].map(t=>`<option value="${t}"${t===m.tone?' selected':''}>${['一','二','三','四','輕'][t-1]}聲</option>`).join('')}</select></td></tr>`;
+  });
+  $('tablebox').innerHTML=html+'</table>';
+}
+$('tablebox').addEventListener('input',e=>{
+  const i=+e.target.dataset.i;
+  if(e.target.dataset.k==='z'){
+    let v=e.target.value;
+    if(/ˊ/.test(v))model[i].tone=2;if(/ˇ/.test(v))model[i].tone=3;
+    if(/ˋ/.test(v))model[i].tone=4;if(/˙/.test(v))model[i].tone=5;
+    model[i].zhuyin=[...v].filter(c=>ZHUYIN.includes(c)).join('');
+  }else model[i].tone=+e.target.value;
+  render();
+});
+
+function tokens(){
+  const t=[];let prev=false;
+  for(const m of model){
+    if(m.type==='break'){t.push({k:'br'});prev=false;continue;}
+    if(m.type==='space'){t.push({k:'gap'});prev=false;continue;}
+    if(m.type==='punct'){t.push({k:'col',up:m.code>>3,lo:m.code%8,w:1,a:1,zh:m.ch,ch:m.ch,first:true});prev=false;continue;}
+    if(!m.zhuyin)continue;
+    if(prev)t.push({k:'paw'});
+    [...m.zhuyin].forEach((z,zi)=>{
+      const c=ZHUYIN.indexOf(z);if(c<0)return;
+      t.push({k:'col',up:c>>3,lo:c%8,w:TONE_W[m.tone],a:m.tone===5?NEUTRAL_ALPHA:1,zh:z,ch:m.ch,first:zi===0});
+    });
+    prev=true;
+  }
+  return t;
+}
+function drawPaw(ctx,x,y,c,col){
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.ellipse(x+c,y+c*.25,c*.42,c*.34,0,0,7);ctx.fill();
+  [[-.42,-.42],[0,-.62],[.42,-.42]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(x+c+dx*c,y+dy*c,c*.17,0,7);ctx.fill();});
+}
+function render(target,scale){
+  const cell=CELL*(scale||1),colH=(UP_H+LO_H)*cell;
+  const labels=!scale&&$('labels').checked;
+  const lt=labels?18:0,lb=labels?15:0,margin=cell;
+  const rows=[[]];let used=0;
+  for(const t of tokens()){
+    const w=t.k==='col'?t.w:t.k==='paw'?2:t.k==='gap'?1:0;
+    if(t.k==='br'){rows.push([]);used=0;continue;}
+    if(used+w>ROW_MAX&&rows[rows.length-1].length){rows.push([]);used=0;}
+    rows[rows.length-1].push(t);used+=w;
+  }
+  const cv=target||$('cv'),ctx=cv.getContext('2d');
+  const maxW=Math.max(1,...rows.map(r=>r.reduce((s,t)=>s+(t.k==='col'?t.w:t.k==='paw'?2:1),0)));
+  cv.width=maxW*cell+margin*2;
+  cv.height=rows.length*(colH+lt+lb)+(rows.length-1)*cell*2+margin*2;
+  if($('bgTrans').checked)ctx.clearRect(0,0,cv.width,cv.height);
+  else{ctx.fillStyle='#0a1124';ctx.fillRect(0,0,cv.width,cv.height);}
+  let y=margin;
+  for(const row of rows){
+    let x=margin;const by=y+lt;
+    for(const t of row){
+      if(t.k==='paw'){drawPaw(ctx,x,by+colH/2,cell*.9,'#faf3f0');x+=2*cell;continue;}
+      if(t.k==='gap'){x+=cell;continue;}
+      const w=t.w*cell;
+      ctx.globalAlpha=t.a;
+      ctx.fillStyle=PALETTE[t.up].hex;ctx.fillRect(x,by,w,UP_H*cell);
+      ctx.fillStyle=PALETTE[t.lo].hex;ctx.fillRect(x,by+UP_H*cell,w,LO_H*cell);
+      ctx.globalAlpha=1;
+      if(labels){
+        ctx.textAlign='center';
+        ctx.fillStyle='#6f86b8';ctx.font='11px Cubic11,monospace';
+        ctx.fillText(t.zh,x+w/2,by+colH+12);
+        if(t.first){ctx.fillStyle='#efe9dd';ctx.font='12px Cubic11,monospace';ctx.fillText(t.ch,x+w/2,y+13);}
+      }
+      x+=w;
+    }
+    y+=colH+lt+lb+cell*2;
+  }
+}
+$('convert').onclick=parseText;
+$('labels').onchange=()=>render();
+$('bgTrans').onchange=()=>render();
+$('exportBtn').onclick=()=>{
+  const tmp=document.createElement('canvas');
+  render(tmp,EXPORT_SCALE);
+  const a=document.createElement('a');
+  a.download='shuiyuan-code.png';a.href=tmp.toDataURL('image/png');a.click();
+  render();
+};
+setTimeout(parseText,1200);
+</script>
