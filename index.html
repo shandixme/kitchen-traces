@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>廚房裡的足跡會帶我通往哪裡?— 像素文字冒險</title>
+
+<!-- Google Analytics (kitchentraces.art) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Z11JV18R0E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-Z11JV18R0E');
+</script>
+
+<style>
+  /* ===== 像素中文字型:俐方體11號(Cubic 11,開源) =====
+     正式部署時建議下載字型檔自行架設,確保載入穩定。
+     來源:https://github.com/ACh-K/Cubic-11 */
+  @font-face {
+    font-family: 'Cubic11';
+    src: url('https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11/fonts/Web/Cubic_11.woff2') format('woff2');
+    font-display: swap;
+  }
+
+  /* ===== 主題色票 ===== */
+  :root {
+    /* 計畫八色(螢幕版) */
+    --c-eggplant: #47305e;  /* 茄夜紫 */
+    --c-mist:     #faf3f0;  /* 晨霧白 */
+    --c-roselle:  #b8536e;  /* 洛神紅 */
+    --c-ginger:   #eecb82;  /* 薑黃 */
+    --c-scallion: #8ac79e;  /* 蔥綠 */
+    --c-canvas:   #86a4e7;  /* 帆布藍 */
+    --c-taro:     #8d7ca3;  /* 芋頭紫 */
+    --c-papaya:   #f0906b;  /* 木瓜橘 */
+
+    /* 夜間版:深藍色階(基調不變,強調色改用帆布藍) */
+    --night-bg:      #0a1124;
+    --night-panel:   #131d3a;
+    --night-border:  #3e5c94;
+    --night-text:    #c9d6f0;
+    --night-dim:     #6f86b8;
+    --night-accent:  var(--c-canvas);
+
+    /* 白日版:灰白色階(底色改晨霧白,強調色改用洛神紅) */
+    --day-bg:        var(--c-mist);
+    --day-panel:     #ffffff;
+    --day-border:    #8b8a85;
+    --day-text:      #2e2d2b;
+    --day-dim:       #84827c;
+    --day-accent:    var(--c-roselle);
+  }
+
+  body[data-mode="night"] {
+    --bg: var(--night-bg); --panel: var(--night-panel);
+    --border: var(--night-border); --text: var(--night-text);
+    --dim: var(--night-dim); --accent: var(--night-accent);
+  }
+  body[data-mode="day"] {
+    --bg: var(--day-bg); --panel: var(--day-panel);
+    --border: var(--day-border); --text: var(--day-text);
+    --dim: var(--day-dim); --accent: var(--day-accent);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cubic11', 'Courier New', monospace;
+    font-size: 18px;
+    line-height: 1.9;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px 12px 48px;
+    transition: background .5s, color .5s;
+    image-rendering: pixelated;
+    /* 2px 棋盤格抖色背景,像素時代的網點質感 */
+    background-image:
+      repeating-conic-gradient(rgba(255,255,255,.025) 0% 25%, transparent 0% 50%);
+    background-size: 4px 4px;
+  }
+
+  /* ===== 遊戲主框:雙層像素邊框 ===== */
+  .frame {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    background: var(--panel);
+    border: 4px solid var(--border);
+    box-shadow:
+      0 0 0 4px var(--bg),
+      0 0 0 8px var(--border),
+      8px 8px 0 8px rgba(0,0,0,.25);
+    padding: 20px;
+    transition: background .5s, border-color .5s;
+  }
+
+  /* ===== 標題列 ===== */
+  .titlebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 4px dotted var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .titlebar h1 {
+    font-size: 16px;
+    letter-spacing: 2px;
+    font-weight: normal;
+  }
+  .titlebar .sub {
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 1px;
+  }
+
+  /* ===== 日夜切換鈕:像素太陽/月亮 ===== */
+  #modeToggle {
+    background: var(--bg);
+    border: 3px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 10px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    box-shadow: 3px 3px 0 var(--border);
+  }
+  #modeToggle:active { transform: translate(3px,3px); box-shadow: none; }
+  #modeToggle:focus-visible { outline: 3px dashed var(--accent); outline-offset: 3px; }
+
+  /* ===== 場景插圖:純 CSS 像素畫 ===== */
+  .scene {
+    height: 96px;
+    margin-bottom: 16px;
+    border: 3px solid var(--border);
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+  /* 用 box-shadow 畫出市場屋頂剪影與燈點 */
+  .scene .px {
+    position: absolute;
+    width: 8px; height: 8px;
+    left: 0; top: 0;
+    background: transparent;
+  }
+  body[data-mode="night"] .scene .skyline { box-shadow: var(--skyline-shadow, none); }
+  .lamp {
+    position: absolute;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    animation: blink 2.4s steps(2) infinite;
+  }
+  body[data-mode="day"] .lamp { animation: none; opacity: .5; }
+  @keyframes blink { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .lamp { animation: none; } }
+
+  /* ===== 劇情文字區 ===== */
+  #storyText {
+    min-height: 140px;
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+  }
+  #storyText::after {
+    content: '▌';
+    color: var(--accent);
+    animation: cursor 1s steps(1) infinite;
+  }
+  #storyText.done::after { content: ''; }
+  @keyframes cursor { 50% { opacity: 0; } }
+
+  .hint {
+    font-size: 12px;
+    color: var(--dim);
+    text-align: right;
+    margin-bottom: 12px;
+    min-height: 18px;
+  }
+
+  /* ===== 選項按鈕 ===== */
+  #choices { display: grid; gap: 12px; }
+  .choice {
+    background: var(--bg);
+    border: 3px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 17px;
+    text-align: left;
+    padding: 12px 14px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--border);
+    transition: none;
+  }
+  .choice::before { content: '▶ '; color: var(--accent); }
+  /* 選項箭頭輪流使用計畫色:洛神紅、薑黃、蔥綠、帆布藍 */
+  .choice:nth-child(4n+1)::before { color: var(--c-roselle); }
+  .choice:nth-child(4n+2)::before { color: var(--c-ginger); }
+  .choice:nth-child(4n+3)::before { color: var(--c-scallion); }
+  .choice:nth-child(4n)::before   { color: var(--c-canvas); }
+  /* 連結型選項(結局頁的色碼翻譯機):箭頭固定芋頭紫 */
+  a.choice { display: block; text-decoration: none; }
+  .choice.decoder::before { color: var(--c-taro) !important; }
+  .choice:hover { background: var(--border); color: var(--panel); }
+  .choice:active { transform: translate(4px,4px); box-shadow: none; }
+  .choice:focus-visible { outline: 3px dashed var(--accent); outline-offset: 3px; }
+
+  /* ===== 結局標記 ===== */
+  .ending-tag {
+    display: inline-block;
+    border: 3px solid var(--c-papaya);
+    color: var(--c-papaya);
+    padding: 4px 12px;
+    margin-bottom: 12px;
+    letter-spacing: 4px;
+    font-size: 14px;
+  }
+
+  footer {
+    margin-top: 16px;
+    border-top: 4px dotted var(--border);
+    padding-top: 10px;
+    font-size: 12px;
+    color: var(--dim);
+    display: flex;
+    justify-content: space-between;
+  }
+  .credit {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--dim);
+    text-align: right;
+    opacity: .85;
+  }
+
+  /* ===== 換場動畫:貓掌跑過畫面 =====
+     選完選項 → 舊文字淡出 → 一串掌印噠噠跑過 → 新文字開始打字 */
+  #wipe {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .runpaw {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    opacity: 0;
+    color: var(--c-ginger);                       /* 夜間:暗中發亮的薑黃 */
+    animation: runpaw .55s steps(3) forwards;
+  }
+  body[data-mode="day"] .runpaw { color: var(--c-eggplant); } /* 白日:黑貓的茄夜紫腳印 */
+  .runpaw svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
+  .runpaw svg rect { fill: currentColor; }
+  @keyframes runpaw {
+    0%   { opacity: 0; }
+    30%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  #storyText.swapping { opacity: 0; }
+  #storyText { transition: opacity .2s steps(2); }
+
+  /* ===== 市場睜眼過場(節點 effect: "awaken" 觸發) =====
+     全畫面轉暗 → 像素之眼從一條縫一格一格撐開 → 凝視 → 天亮 → 淡出 */
+  #awaken {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: #04060f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .8s steps(5);
+  }
+  #awaken[hidden] { display: none; }
+  #awaken.on { opacity: 1; }
+  #awaken .eye {
+    width: min(64vw, 224px);
+    clip-path: inset(50% 0 50% 0);   /* 閉著的眼皮:只留中線一條縫 */
+    filter: drop-shadow(0 0 28px rgba(238, 203, 130, .45));
+  }
+  #awaken.open .eye { animation: eyeOpen 1.6s steps(8) forwards; }
+  #awaken .eye img {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+  }
+  @keyframes eyeOpen {
+    from { clip-path: inset(50% 0 50% 0); }
+    to   { clip-path: inset(0 0 0 0); }
+  }
+
+  /* ===== 開場動畫畫面 ===== */
+  #intro {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: var(--night-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    /* 由暗轉亮:模擬夜市燈光點亮 */
+    animation: introLight 2.2s ease-out forwards;
+  }
+  @keyframes introLight {
+    0%   { background: #04060f; }
+    100% { background: var(--night-bg); }
+  }
+  #intro.fade-out {
+    animation: introFade .6s ease-in forwards;
+    pointer-events: none;
+  }
+  @keyframes introFade { to { opacity: 0; } }
+
+  /* 招牌:兩行標題,逐字亮起(每個字的延遲由 --i 自動計算) */
+  .intro-sign {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .intro-sign .line { display: flex; }
+  .intro-sign span {
+    font-family: 'Cubic11', monospace;
+    font-size: clamp(22px, 6.4vw, 44px);
+    letter-spacing: 6px;
+    color: var(--night-accent);
+    text-shadow: 0 0 10px rgba(143,208,255,.5);
+    opacity: 0;
+    /* 足跡約 2.6 秒走完,招牌接著逐字亮起 */
+    animation: charOn .4s steps(2) forwards;
+    animation-delay: calc(2.8s + var(--i) * .15s);
+  }
+  @keyframes charOn {
+    0%   { opacity: 0; transform: translateY(6px); }
+    50%  { opacity: .4; }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .intro-sub {
+    font-family: 'Cubic11', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 0 16px;
+    color: var(--night-dim);
+    opacity: 0;
+    animation: charOn .6s steps(2) 5.2s forwards;
+  }
+
+  .intro-credit {
+    font-family: 'Cubic11', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--night-dim);
+    opacity: 0;
+    animation: charOn .6s steps(2) 5.8s forwards;
+  }
+
+  /* 足跡:每一枚腳印浮現後淡下,像剛踩過又漸漸乾掉的痕跡 */
+  #trail {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .paw {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    opacity: 0;
+    color: var(--night-accent); /* 預設色,各路徑可在 TRAILS 裡指定 */
+    animation: pawIn 1.6s steps(4) forwards;
+  }
+  .paw svg { width: 100%; height: 100%; shape-rendering: crispEdges; }
+  .paw svg rect { fill: currentColor; }
+  @keyframes pawIn {
+    0%   { opacity: 0; }
+    25%  { opacity: 1; }
+    100% { opacity: .4; }
+  }
+
+  .intro-skip {
+    position: absolute;
+    bottom: 28px;
+    background: transparent;
+    border: 3px solid var(--night-border);
+    color: var(--night-dim);
+    font-family: 'Cubic11', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    padding: 8px 16px;
+    cursor: pointer;
+    opacity: 0;
+    animation: charOn .5s steps(2) 1.2s forwards;
+  }
+  .intro-skip:hover { color: var(--night-text); border-color: var(--night-accent); }
+  .intro-skip:focus-visible { outline: 3px dashed var(--night-accent); outline-offset: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #intro, .intro-sign span, .intro-sub, .intro-credit, .paw, .intro-skip {
+      animation-duration: .01s !important;
+      animation-delay: 0s !important;
+    }
+    .intro-sign span, .intro-sub, .intro-credit, .intro-skip { opacity: 1; }
+    .paw { opacity: .4; }
+  }
+</style>
+</head>
+<body data-mode="night">
+
+<!-- ===== 開場動畫畫面 =====
+     想換成自己的影片/GIF,見檔案最底下 JS 註解的說明 -->
+<div id="intro">
+  <!-- 動物足跡:由 JS 沿路徑生成在這一層 -->
+  <div id="trail" aria-hidden="true"></div>
+  <!-- 招牌文字:一個 span 一個字,--i 是亮起順序(接續前一行的序號) -->
+  <div class="intro-sign">
+    <div class="line"><span style="--i:0">廚</span><span style="--i:1">房</span><span style="--i:2">裡</span><span style="--i:3">的</span><span style="--i:4">足</span><span style="--i:5">跡</span></div>
+    <div class="line"><span style="--i:6">會</span><span style="--i:7">帶</span><span style="--i:8">我</span><span style="--i:9">通</span><span style="--i:10">往</span><span style="--i:11">哪</span><span style="--i:12">裡</span><span style="--i:13">?</span></div>
+  </div>
+  <div class="intro-sub">Where Do the Traces in the Kitchen Lead?</div>
+  <div class="intro-credit">Project by Shandi YC Hsin</div>
+  <button class="intro-skip" id="introSkip">▶ 跳過 SKIP</button>
+</div>
+
+<!-- 市場睜眼過場:Cocomi 的 32×32 像素之眼(白轉透明、線條轉薑黃後內嵌) -->
+<div id="awaken" hidden aria-hidden="true">
+  <div class="eye"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAt0lEQVR42u1VyRGAMAgUSrAX2/Nhe+nFFvTljMNAsiR4PNhn3LDLFacpkUh8DEKJe9kOhDcvK4UaQIV7zdATwh4T7BGvBfOW3qyAFL8HblWlxrUMEiLubYdlRDPRJPbOghS74shzlpd6e4m2Up7zm4+OlhxfrkYzR+/Py0r3KvDICkWY5YjMNA6aFI++gOiqWt/Df0bWCloVYe8aRYpXDWilbZnQHrCQAd/LdqAt8HBfm4FEIvFrnHkMgL92PtagAAAAAElFTkSuQmCC" alt=""></div>
+</div>
+
+<div class="frame">
+  <div id="wipe" aria-hidden="true"></div>
+  <div class="titlebar">
+    <div>
+      <h1>廚房裡的足跡會帶我通往哪裡?</h1>
+      <div class="sub">Where Do the Traces in the Kitchen Lead?</div>
+    </div>
+    <button id="modeToggle" aria-label="切換日夜模式">☾ 夜</button>
+  </div>
+
+  <div class="scene" id="scene" aria-hidden="true"></div>
+
+  <div id="storyText" aria-live="polite"></div>
+  <div class="hint" id="hint">點擊文字可加速</div>
+  <div id="choices"></div>
+
+  <footer>
+    <span id="progress">— 序章 —</span>
+    <span>巷弄藝術季 2026</span>
+  </footer>
+  <div class="credit">Project by Shandi YC Hsin</div>
+</div>
+
+<script>
+/* =====================================================================
+   ★ 故事資料:把你寫好的故事填進這裡 ★
+   ---------------------------------------------------------------------
+   每個節點(node)的格式:
+   nodeID: {
+     text:    "劇情文字。\n 可以用 \\n 換行。",
+     mode:    "day" 或 "night"  (選填:進入此節點時自動切換日夜版)
+     label:   "章節標籤"        (選填:顯示在頁尾)
+     choices: [
+       { label: "選項文字", next: "下一個節點的ID" },
+       ...
+     ],
+     ending:  "結局名稱"        (有此欄位即為結局,會顯示重新開始)
+   }
+   起點固定為 "start"。
+   ===================================================================== */
+const STORY = {
+
+  start: { // 編號 1
+    mode: "day",
+    label: "— 水源市場 —",
+    text: "站在水源市場的門口,人聲鼎沸。",
+    choices: [ { label: "繼續", next: "2" } ]
+  },
+
+  "2": {
+    transition: "none",
+    text: "身旁的人來來去去,耳邊傳來四周的招呼聲和買賣的交談聲。\n市場裡的人聲,像是這座城市裡最自然和諧的音樂。",
+    choices: [ { label: "繼續", next: "3" } ]
+  },
+
+  "3": {
+    transition: "none",
+    text: "你深吸了一口氣。\n鼻腔瞬間充滿了市場所特有的味道,那股生熟混雜、潮濕厚重的氣味。",
+    choices: [ { label: "繼續", next: "4" } ]
+  },
+
+  "4": {
+    transition: "none",
+    text: "你突然萌生一個念頭……",
+    choices: [
+      { label: "好熟悉的感覺", next: "5A" },
+      { label: "好陌生的感覺", next: "5B" },
+      { label: "難以言喻的感覺", next: "5C" }
+    ]
+  },
+
+  "5A": {
+    transition: "none",
+    text: "好熟悉……\n總感覺似曾相識。\n似乎喚醒了我小時候的記憶。",
+    choices: [ { label: "繼續", next: "6" } ]
+  },
+
+  "5B": {
+    transition: "none",
+    text: "好陌生……\n這不是我所習慣的環境。",
+    choices: [ { label: "繼續", next: "6" } ]
+  },
+
+  "5C": {
+    transition: "none",
+    text: "這是什麼樣的感受呢……\n實在難以言喻。",
+    choices: [ { label: "繼續", next: "6" } ]
+  },
+
+  "6": {
+    transition: "none",
+    text: "「借過一下。」\n辛勤工作的人們在你的身旁穿梭,像是一再提醒著你,此刻身在何處。",
+    choices: [ { label: "繼續", next: "7" } ]
+  },
+
+  "7": {
+    transition: "none",
+    text: "環顧四周,什麼吸引了你的注意力……",
+    choices: [
+      { label: "熟食攤", next: "8A" },
+      { label: "花店", next: "8B" },
+      { label: "水果攤", next: "8C" }
+    ]
+  },
+
+  "8A": {
+    transition: "none",
+    text: "熟食攤前有些排隊的人潮。\n人們望著展示櫃裡的食物,熱絡地討論著該買些什麼。",
+    choices: [ { label: "繼續", next: "9" } ]
+  },
+
+  "8B": {
+    transition: "none",
+    text: "花店的攤位前有著五顏六色的花朵,散發著陣陣清香。\n在充滿食物氣息的市場裡,顯得有些不同。",
+    choices: [ { label: "繼續", next: "9" } ]
+  },
+
+  "8C": {
+    transition: "none",
+    text: "水果的香甜氣味撲鼻而來。\n眼前是各種當季水果,色彩斑斕。",
+    choices: [ { label: "繼續", next: "9" } ]
+  },
+
+  "9": { // ※ 表格未標指向,三個選項暫時都接 10
+    transition: "none",
+    text: "看著眼前的景象,有些恍惚。\n突然才想起,你來到市場是因為……",
+    choices: [
+      { label: "要來買東西", next: "10" },
+      { label: "來看藝術祭", next: "10" },
+      { label: "剛好路過", next: "10" }
+    ]
+  },
+
+  "10": { // 場景轉換:往深處 → 播貓掌過場
+    text: "深吸了一口氣,決定離開眼前的攤位,往市場深處走去。\n越是往深處去,市場特有的氣息便越是濃烈。",
+    choices: [ { label: "繼續", next: "11" } ]
+  },
+
+  "11": { // 黑影登場前先跑一次貓掌,當作伏筆
+    text: "突然之間,你的眼角閃過了一道黑影。\n你不由自主地被那道影子的去向所吸引而跟了上去。",
+    choices: [ { label: "繼續", next: "12" } ]
+  },
+
+  "12": {
+    transition: "none",
+    text: "你快步跟上繞過了轉角,才發現原來那道黑影的真面目是一隻黑貓。",
+    choices: [ { label: "繼續", next: "13" } ]
+  },
+
+  "13": {
+    transition: "none",
+    text: "黑貓看來身形纖細又俐落,不知道是不是有人照顧。\n牠回過頭看了你幾眼,似乎對於你的目光不以為意。\n你決定……",
+    choices: [
+      { label: "繼續跟著牠", next: "15" },
+      { label: "不理牠", next: "14" }
+    ]
+  },
+
+  "14": { // ※ 結局文字後半由表格備註轉寫,措辭請再過目
+    ending: "失敗結局",
+    text: "你不再關注黑貓,牠一溜煙就在桌腳暗處消失無蹤。\n你獨自離開了市場,什麼都沒看到。"
+  },
+
+  "15": {
+    transition: "none",
+    text: "「貓咪,你要帶我去哪裡?」你心裡這麼想著。\n黑貓低下頭舔了舔身子,像是在對你點點頭,回應了你的問題。",
+    choices: [ { label: "繼續", next: "16" } ]
+  },
+
+  "16": {
+    transition: "none",
+    text: "你跟著牠穿過了人群。\n周圍的人們都專注於自己的事情,而沒有注意到這隻黑貓。\n牠不時會回頭看看你,確定你有跟上牠的步伐。",
+    choices: [ { label: "繼續", next: "17" } ]
+  },
+
+  "17": {
+    transition: "none",
+    text: "牠走上了手扶梯。\n你決定……",
+    choices: [
+      { label: "繼續跟著牠", next: "18" },
+      { label: "放棄目送牠", next: "14" }
+    ]
+  },
+
+  "18": { // 場景轉換:上二樓 → 播貓掌過場
+    text: "你跟著牠上到了市場的二樓。\n有股濃郁的肉腥味竄入了你的鼻腔。\n那味道是來自兩旁的肉舖,地上還有著些微血水。",
+    choices: [ { label: "繼續", next: "19" } ]
+  },
+
+  "19": { // ※ 表格未標指向,三個選項暫時都接 20
+    transition: "none",
+    text: "這景象讓你感到……",
+    choices: [
+      { label: "十分陌生", next: "20" },
+      { label: "非常新奇", next: "20" },
+      { label: "乏善可陳", next: "20" }
+    ]
+  },
+
+  "20": {
+    transition: "none",
+    text: "你環顧了一下,再次找到了黑貓的蹤跡。\n牠在肉攤前的桌腳,回過頭看了看你,像是在等你跟上。",
+    choices: [ { label: "繼續", next: "21" } ]
+  },
+
+  "21": { // 穿梭迷失 → 播貓掌過場
+    text: "再次跟著黑貓,牠輕巧而靈敏地穿梭在攤位之間,一時之間讓你有些迷失方向。",
+    choices: [ { label: "繼續", next: "22" } ]
+  },
+
+  "22": { // ※ 暫定:店家關燈、氣氛轉變處切換夜間版,不要的話刪掉 mode 這行
+    mode: "night",
+    text: "通道兩旁有些店家關上了大燈和店門。\n這裡的氣氛和一樓截然不同。",
+    choices: [ { label: "繼續", next: "23" } ]
+  },
+
+  "23": {
+    transition: "none",
+    text: "舉目可及之處沒有任何對外窗,讓你有些喪失了時間感,分不清現在是白天還是晚上。",
+    choices: [ { label: "繼續", next: "24" } ]
+  },
+
+  "24": {
+    transition: "none",
+    text: "「喂……喂……」\n似乎有人在叫喚你。\n黑貓走到了你的腳邊蹭了蹭你。",
+    choices: [ { label: "繼續", next: "25" } ]
+  },
+
+  "25": {
+    transition: "none",
+    text: "你低頭看了看黑貓,牠那雙黃澄澄如玻璃珠的眼睛也正盯著你。\n「不可能是貓咪在說話吧?」\n你心裡這麼想。\n黑貓甩了甩頭,像是在否認。",
+    choices: [ { label: "繼續", next: "26" } ]
+  },
+
+  "26": {
+    transition: "none",
+    text: "「喂……喂……」\n叫喚聲變得更大聲、更急促了些。\n你四處張望想要找到聲音的來源。",
+    choices: [ { label: "繼續", next: "27" } ]
+  },
+
+  "27": {
+    transition: "none",
+    text: "「喂……是這裡啦!」\n原來是一個小女孩的聲音。\n他穿著乾淨的衣服蹲在暗處,黑貓輕巧地走了過去。",
+    choices: [ { label: "繼續", next: "28" } ]
+  },
+
+  "28": {
+    transition: "none",
+    text: "「就說不是我吧。」\n黑貓回過頭看著你說了這句話。\n聽到黑貓開口,你嚇了一跳。",
+    choices: [ { label: "繼續", next: "29" } ]
+  },
+
+  "29": {
+    transition: "none",
+    text: "「你為什麼會在這裡?」\n小女孩沒有理會你的驚訝,繼續說著。\n「他一直跟著我啦!」\n黑貓繞著小女孩打轉,回應他的疑問。\n而你一時說不出話來。",
+    choices: [ { label: "繼續", next: "30" } ]
+  },
+
+  "30": { // ※ 表格未標指向,三個選項暫時都接 31
+    transition: "none",
+    text: "「你為什麼會在這裡?」\n小女孩認真看著你再次問,而你回答……",
+    choices: [
+      { label: "我感到好奇……", next: "31" },
+      { label: "我只是跟著貓走", next: "31" },
+      { label: "沒有什麼理由", next: "31" }
+    ]
+  },
+
+  "31": {
+    transition: "none",
+    text: "「你不應該來這裡的。」\n小女孩對你說,又看了看黑貓。\n「算了,過來吧。」\n小女孩的口氣不像個孩子,有種大人的無奈。",
+    choices: [ { label: "繼續", next: "32" } ]
+  },
+
+  "32": {
+    transition: "none",
+    text: "你看了看四周,赫然發現完全聽不見任何人聲,整條走廊安靜得讓人不安。\n你決定……",
+    choices: [
+      { label: "跟上去", next: "35" },
+      { label: "找藉口離開", next: "33" }
+    ]
+  },
+
+  "33": { // 掉頭逃離 → 播貓掌過場
+    text: "這一切實在太詭異了,你決定離開這裡。\n你掉頭想要往回走,拐了個彎加快腳步,卻發現這條走廊怎麼走都走不到盡頭。",
+    choices: [ { label: "繼續", next: "34" } ]
+  },
+
+  "34": {
+    transition: "none",
+    ending: "迴圈結局",
+    text: "不管你怎麼走,都只看見完全相同的店家,相同的招牌,時間像是永遠停滯了。\n你被困在了無盡的迴圈之中,找不到離開的出口。"
+  },
+
+  "35": { // 跟上小女孩,新的旅程 → 播貓掌過場
+    text: "你跟上了小女孩和黑貓。\n他們看著彼此點點頭,似乎很滿意你的決定。\n「來吧,我帶你逛逛這裡,再……送你離開。」\n小女孩微笑地說。",
+    choices: [ { label: "繼續", next: "36" } ]
+  },
+
+  "36": {
+    transition: "none",
+    text: "「你得小心一點,這裡可不是你所想的那種市場。」\n小女孩經過了裁縫店門口,停下腳步摸了摸牆上的線捲,回過頭對你說。",
+    choices: [ { label: "繼續", next: "37" } ]
+  },
+
+  "37": { // ※ 表格未標指向,三個選項暫時都接 38
+    transition: "none",
+    text: "你回應……",
+    choices: [
+      { label: "不然是哪種市場?", next: "38" },
+      { label: "什麼意思啊?", next: "38" },
+      { label: "(沈默不語)", next: "38" }
+    ]
+  },
+
+  "38": {
+    transition: "none",
+    text: "「你以為市場只是在買賣東西而已嗎?」\n小女孩冷冷地笑了,露出超齡的表情,「才不是呢。」\n你們走到了甜點店的冰櫃前,平日熱鬧的攤位前如今渺無聲息。",
+    choices: [ { label: "繼續", next: "39" } ]
+  },
+
+  "39": {
+    transition: "none",
+    text: "「不就是嗎?反正市場就是吃東西的地方啊!」\n黑貓舔了舔前腳後擦了擦臉,若無其事地說。\n你回應……",
+    choices: [
+      { label: "黑貓說得對!", next: "40" },
+      { label: "市場還有別的功能啊!", next: "41" },
+      { label: "(沈默不語)", next: "41" }
+    ]
+  },
+
+  "40": {
+    transition: "none",
+    text: "「蛤?就只為了吃嗎?」\n小女孩歪了歪頭想了想後說,\n「也是,這裡有那麼多吃也吃不完的食物……但你們沒想過這些食物從哪裡來的嗎?」",
+    choices: [ { label: "繼續", next: "42" } ]
+  },
+
+  "41": {
+    transition: "none",
+    text: "「市場……」",
+    choices: [ { label: "繼續", next: "42" } ]
+  },
+
+  "42": {
+    transition: "none",
+    text: "「你們在市場吃吃喝喝,沒想過也可能有天會被市場吞噬嗎?」\n小女孩看著你,若無其事地說。",
+    choices: [ { label: "繼續", next: "43" } ]
+  },
+
+  "43": { // ※ 表格未標指向,三個選項暫時都接 44
+    transition: "none",
+    text: "你回應……",
+    choices: [
+      { label: "什麼意思?", next: "44" },
+      { label: "講得太可怕了吧?", next: "44" },
+      { label: "(沈默不語)", next: "44" }
+    ]
+  },
+
+  "44": {
+    transition: "none",
+    text: "「怎麼了?覺得可怕嗎?」\n小女孩一邊走,一邊漫不經心地說:\n「市場裡的食物餵飽了你們,也得有東西來餵飽市場啊?這不是理所當然的嗎?」",
+    choices: [ { label: "繼續", next: "45" } ]
+  },
+
+  "45": {
+    transition: "none",
+    text: "「我才不管那些呢!」\n黑貓舔了舔手回應,\n「市場裡的東西,想吃就能吃啊!反正我有吃飽就夠了!」",
+    choices: [ { label: "繼續", next: "46" } ]
+  },
+
+  "46": {
+    transition: "none",
+    text: "「當貓真好,可以大言不慚地說這種話……」\n小女孩看著貓碎唸幾句後,又轉頭對你說,\n「來吧!趁著這座市場還沒睡醒,我趕快帶你回到你該去的地方吧!」",
+    choices: [ { label: "繼續", next: "47" } ]
+  },
+
+  "47": {
+    transition: "none",
+    text: "「在你回去之前,有幾件事要記住。」\n小女孩在通道口停下腳步,回過頭來。\n他露出了認真嚴肅的表情。",
+    choices: [ { label: "繼續", next: "48" } ]
+  },
+
+  "48": {
+    transition: "none",
+    text: "「首先,腳步放輕,要像隻貓一樣。」\n「然後等等不管聽到什麼,都千萬不要回頭。」\n「最後……」他停頓了一下,雙眼直直盯著你說,\n「不管等等聞到什麼香味,都不要停下來也不要吃。」",
+    choices: [ { label: "繼續", next: "49" } ]
+  },
+
+  "49": {
+    transition: "none",
+    text: "「牠就快要醒過來了。」\n小女孩轉身繼續往前走,一邊說著彷彿喃喃自語,\n「剛睡醒的時候,誰都分不清楚,什麼是食物。」",
+    choices: [ { label: "繼續", next: "50" } ]
+  },
+
+  "50": { // 踏上回程 → 播貓掌過場
+    text: "你們沿著原路往回走,這條路卻像怎麼走也走不到終點的迴圈。\n不知道從何時開始,通道深處傳來一陣規律的低鳴。\n像冰箱壓縮機的運轉聲,又像是什麼東西的呼吸。\n腳下的地板,也陣陣震動了起來。",
+    choices: [ { label: "繼續", next: "51" } ]
+  },
+
+  "51": {
+    transition: "none",
+    text: "叩、叩、叩……\n背後傳來了腳步聲,不疾不徐,聲音迴盪在走廊之間。\n黑貓大剌剌地回過頭,看了看後面又看了看你。\n你決定……",
+    choices: [
+      { label: "回頭看一眼", next: "51A" },
+      { label: "假裝沒聽到,繼續往前走", next: "52" }
+    ]
+  },
+
+  "51A": {
+    transition: "none",
+    ending: "黑暗結局",
+    text: "你太好奇了,還是忍不住回頭看了一眼。\n有一道黑影如浪潮快速地向你襲來,徹底將你淹沒。\n除了黑暗,你再也看不見其他東西。"
+  },
+
+  "52": {
+    transition: "none",
+    text: "你假裝沒聽見,繼續往前走。\n轉角的攤位竟然還亮著燈。\n鐵板上冒著熱氣,堆著生煎包、蔥抓餅等食物,傳來陣陣香氣,你的肚子不爭氣地叫了。\n「想吃就吃啊!」黑貓已經跳上桌,叼走了一個生煎包。\n小女孩瞪了黑貓一眼。\n你決定……",
+    choices: [
+      { label: "不為所動,緊跟著小女孩走", next: "53" },
+      { label: "停下來,吃一口就好……", next: "52A" }
+    ]
+  },
+
+  "52A": {
+    transition: "none",
+    ending: "暴食結局",
+    text: "你太餓了,忍不住吃了起來。\n你津津有味地吃著,四周漸漸暗了下來……\n你是為了什麼而在這裡?這些都不重要了吧……\n只要一直有東西吃就夠了……不是嗎?\n真好吃……真好吃……"
+  },
+
+  "53": {
+    transition: "none",
+    text: "你不為所動地繼續走,吃飽的黑貓也跟了上來。\n不知道走了多久,那陣低鳴越來越大聲,也越來越近——\n突然,聲音停止了,四周再度安靜無聲。\n小女孩也停下腳步,伸手攔住你。\n「噓!牠發現了。」",
+    choices: [ { label: "繼續", next: "54" } ]
+  },
+
+  "54": { // 市場甦醒:播放睜眼過場動畫,並強制切換白日
+    transition: "none",
+    mode: "day",
+    effect: "awaken",
+    text: "幽暗的通道深處,亮起了一道光。\n細細的、長長的一條縫隙,慢慢地撐開——\n像一隻眼睛,睜開了眼皮。\n市場慢慢甦醒過來。\n正直直地看著你。",
+    choices: [ { label: "繼續", next: "55" } ]
+  },
+
+  "55": {
+    transition: "none",
+    text: "那隻眼睛,正落在你的身上。\n那視線既不兇惡也不溫柔,泰然自若的神色像是看透了你的一切,使你動彈不得。",
+    choices: [ { label: "繼續", next: "56" } ]
+  },
+
+  "56": {
+    transition: "none",
+    text: "小女孩往前了一步,擋在你和那隻眼睛之間。\n「還不行喔。」\n小女孩對著通道深處說話,聲音清晰而堅定,\n「不是,不是他。」",
+    choices: [ { label: "繼續", next: "57" } ]
+  },
+
+  "57": {
+    transition: "none",
+    text: "低鳴再度響起,迴盪在無人的走廊之間。\n像是回應,也像是一聲悠長的嘆息。\n那道光束,慢慢地暗了下來。",
+    choices: [ { label: "繼續", next: "58" } ]
+  },
+
+  "58": {
+    transition: "none",
+    text: "「快走吧,趁現在。」\n小女孩拉了拉你的衣角,壓低音量,\n「眼睛看前面。」\n「牠只是想看看你。但你最好別和他對望太久。」",
+    choices: [ { label: "繼續", next: "59" } ]
+  },
+
+  "59": {
+    transition: "none",
+    text: "你點點頭後,邁開腳步往前走。\n背後的光束將你的影子拉長,一路鋪在你要走的道路上。\n你只能緊盯著自己的影子,不敢回望。",
+    choices: [ { label: "繼續", next: "60" } ]
+  },
+
+  "60": { // 下手扶梯回到一樓 → 播貓掌過場
+    text: "走下手扶梯,一樓的攤販漸漸浮現在你眼前。\n周圍的人聲、貨車卸貨的聲音……是屬於城市的聲音。\n市場甦醒了。\n而你總算回到了你所熟悉的那個市場。",
+    choices: [ { label: "繼續", next: "61" } ]
+  },
+
+  "61": { // ※ 原稿「政前方」判斷為錯字,已改「正前方」
+    transition: "none",
+    text: "市場的大門就在你的正前方。\n小女孩停下了腳步。\n「我只能送你到這裡。」",
+    choices: [ { label: "繼續", next: "62" } ]
+  },
+
+  "62": {
+    transition: "none",
+    text: "他從口袋裡掏出一小截棉線,綁在你的手腕上。\n「下次來,別再被食物的香味給吸引走了。」\n黑貓在小女孩的腳邊坐下,尾巴捲住前腳,抬頭看著你。\n像是在輕聲道別。",
+    choices: [ { label: "繼續", next: "63" } ]
+  },
+
+  "63": { // 踏出大門 → 播貓掌過場
+    text: "你點點頭踏出了市場的大門。\n陽光刺眼,伴隨著車聲一瞬間全部湧了上來。\n你想起了小女孩說過的話,你決定……",
+    choices: [
+      { label: "不回頭,往前走", next: "64" },
+      { label: "回頭看一眼", next: "65" }
+    ]
+  },
+
+  "64": {
+    transition: "none",
+    ending: "如常結局",
+    text: "你沒有回頭,走進了人群裡。\n商圈的人潮漸漸將你淹沒。\n像什麼都沒有發生過。\n只有綁在手腕上那截細細的線,隨風輕輕地動了一下。"
+  },
+
+  "65": {
+    transition: "none",
+    ending: "對望結局",
+    text: "你回過頭。\n市場就在那裡,周圍的攤販吆喝,一切如常。\n只有牆面上那發光處,有著一隻瞇起的眼睛。\n你知道,牠看見你了。\n牠記得你了。\n以後每次經過,你都會記得——牠正安靜地看著你。"
+  }
+
+};
+
+/* =====================================================================
+   遊戲引擎(以下不需要修改)
+   ===================================================================== */
+const $text    = document.getElementById('storyText');
+const $choices = document.getElementById('choices');
+const $hint    = document.getElementById('hint');
+const $prog    = document.getElementById('progress');
+const $toggle  = document.getElementById('modeToggle');
+const $scene   = document.getElementById('scene');
+
+let typing = null;
+let currentNode = null;
+
+const TYPE_SPEED = 55; // 打字速度(毫秒/字)
+
+function setMode(mode) {
+  document.body.dataset.mode = mode;
+  $toggle.textContent = mode === 'night' ? '☾ 夜' : '☀ 日';
+  drawScene(mode);
+}
+
+$toggle.addEventListener('click', () => {
+  setMode(document.body.dataset.mode === 'night' ? 'day' : 'night');
+});
+
+/* 純 CSS/JS 像素場景:市場屋頂剪影 + 燈點 */
+function drawScene(mode) {
+  $scene.innerHTML = '';
+  const W = $scene.clientWidth;
+  const cols = Math.floor(W / 12);
+  // 鋸齒屋頂
+  for (let i = 0; i < cols; i++) {
+    const px = document.createElement('div');
+    const h = 24 + ((i * 7) % 3) * 10 + (i % 5 === 0 ? 14 : 0);
+    px.style.cssText = `position:absolute;left:${i*12}px;bottom:0;width:12px;height:${h}px;
+      background:${mode === 'night' ? 'var(--night-border)' : 'var(--day-border)'};opacity:.45;`;
+    $scene.appendChild(px);
+  }
+  // 燈點:輪流使用計畫色票,像市場裡的燈籠與貨品
+  const LAMP_COLORS = ['var(--c-ginger)', 'var(--c-roselle)', 'var(--c-canvas)', 'var(--c-papaya)', 'var(--c-scallion)'];
+  const lampCount = Math.floor(cols / 3);
+  for (let i = 0; i < lampCount; i++) {
+    const lamp = document.createElement('div');
+    lamp.className = 'lamp';
+    lamp.style.background = LAMP_COLORS[i % LAMP_COLORS.length];
+    lamp.style.left = (i * 36 + 14) + 'px';
+    lamp.style.top = (18 + (i % 3) * 14) + 'px';
+    lamp.style.animationDelay = (i * 0.4) + 's';
+    $scene.appendChild(lamp);
+  }
+}
+
+function typeText(str, onDone) {
+  clearInterval(typing);
+  $text.textContent = '';
+  $text.classList.remove('done');
+  $hint.textContent = '點擊文字可加速';
+  let i = 0;
+  typing = setInterval(() => {
+    $text.textContent = str.slice(0, ++i);
+    if (i >= str.length) finish();
+  }, TYPE_SPEED);
+
+  function finish() {
+    clearInterval(typing);
+    $text.textContent = str;
+    $text.classList.add('done');
+    $hint.textContent = '';
+    onDone();
+  }
+  $text.onclick = finish; // 點擊跳過打字
+}
+
+/* ===== Google Analytics 事件追蹤 =====
+   記錄:每一幕的到達(scene_view)、每一次選擇(choice_made)、
+         走到的結局(ending_reached)、點開色碼翻譯機(open_decoder)。
+   GA 未載入時(例如本機測試、離線)自動略過,不影響遊戲運作。 */
+function track(name, params) {
+  if (typeof gtag === 'function') gtag('event', name, params || {});
+}
+
+let currentNodeId = null; // 供選擇事件標記來源節點
+
+function findNodeId(node) {
+  return Object.keys(STORY).find(k => STORY[k] === node) || '?';
+}
+
+/* ===== 換場控制 =====
+   goTo(id)          → 貓掌跑過畫面,掌印過半時換內容
+   goTo(id, true)    → 立刻切換,不播過場(遊戲開場第一幕用)
+   節點加 transition: "none" 可單獨關掉該節點的過場 */
+const $wipe = document.getElementById('wipe');
+const RUN_STEPS = 7;    // 跑過的掌印數量
+const RUN_GAP   = 90;   // 每枚掌印出現的間隔(毫秒)
+const RUN_TIME  = RUN_STEPS * RUN_GAP + 300;
+let runDir = 1;         // 跑動方向,每次過場左右交替
+
+function pawRun() {
+  $wipe.innerHTML = '';
+  const W = $wipe.clientWidth, H = $wipe.clientHeight;
+
+  // 起點:下方空白處;終點:稍微壓進城市剪影的屋頂
+  const sceneRect = $scene.getBoundingClientRect();
+  const wipeRect  = $wipe.getBoundingClientRect();
+  const yStart = H * 0.74;
+  const yEnd   = (sceneRect.bottom - wipeRect.top) - 16;
+
+  const pt = t => ({
+    x: (runDir > 0 ? t : 1 - t) * (W + 40) - 20,
+    y: yStart + (yEnd - yStart) * t + Math.sin(t * Math.PI * 2) * H * 0.02
+  });
+
+  for (let i = 0; i < RUN_STEPS; i++) {
+    const t = i / (RUN_STEPS - 1);
+    const p = pt(t);
+    // 朝向:取前後各一小步算切線,掌印會跟著斜上的路徑傾斜
+    const pA = pt(Math.max(0, t - 0.05));
+    const pB = pt(Math.min(1, t + 0.05));
+    const angle = Math.atan2(pB.y - pA.y, pB.x - pA.x) * 180 / Math.PI + 90;
+
+    // 左右腳:垂直於行進方向交替偏移
+    const side = (i % 2 ? 8 : -8);
+    const rad  = (angle - 90) * Math.PI / 180;
+    const ox   = -Math.sin(rad) * side;
+    const oy   =  Math.cos(rad) * side;
+
+    const paw = document.createElement('div');
+    paw.className = 'runpaw';
+    paw.innerHTML = PAW_SVG;
+    paw.style.left = (p.x + ox - 10) + 'px';
+    paw.style.top  = (p.y + oy - 10) + 'px';
+    paw.style.transform = `rotate(${angle}deg)`;
+    paw.style.animationDelay = (i * RUN_GAP) + 'ms';
+    $wipe.appendChild(paw);
+  }
+  runDir *= -1; // 下一次從另一邊跑
+}
+
+function goTo(id, instant = false) {
+  const node = STORY[id];
+  if (!node) { $text.textContent = '⚠ 找不到節點:' + id; return; }
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (instant || reduce || node.transition === 'none') {
+    renderNode(node);
+    return;
+  }
+
+  $choices.innerHTML = '';                 // 立刻收掉選項,避免重複點擊
+  $text.classList.add('swapping');         // 1. 舊文字淡出
+  pawRun();                                // 2. 貓掌跑過畫面
+  setTimeout(() => {
+    $text.classList.remove('swapping');
+    renderNode(node);                      // 3. 掌印過半,新文字開始打字
+  }, Math.round(RUN_TIME * 0.55));
+  setTimeout(() => { $wipe.innerHTML = ''; }, RUN_TIME + 600);
+}
+
+function renderNode(node) {
+  currentNode = node;
+  currentNodeId = findNodeId(node);
+  if (node.label) $prog.textContent = node.label;
+  $choices.innerHTML = '';
+
+  track('scene_view', { node_id: currentNodeId });          // 這一幕的到達
+  if (node.ending) track('ending_reached', { ending: node.ending, node_id: currentNodeId });
+
+  const startText = () => typeText(node.text, () => {
+    if (node.ending) {
+      const tag = document.createElement('div');
+      tag.className = 'ending-tag';
+      tag.textContent = '◆ ' + node.ending + ' ◆';
+      $choices.appendChild(tag);
+      addChoice('重新開始', () => {
+        track('restart', { from_ending: node.ending });
+        goTo('start');
+      });
+      addDecoderLink();
+    } else {
+      (node.choices || []).forEach(c => addChoice(c.label, () => {
+        track('choice_made', { node_id: currentNodeId, choice: c.label, next: c.next });
+        goTo(c.next);
+      }));
+    }
+  });
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (node.effect === 'awaken' && !reduce) {
+    $text.textContent = '';
+    $text.classList.add('done');
+    playAwaken(node.mode || 'day', startText); // 模式切換由過場在適當時機執行
+  } else {
+    if (node.mode) setMode(node.mode);
+    startText();
+  }
+}
+
+/* ===== 市場睜眼過場 =====
+   時間軸:轉暗(0.6s)→ 睜眼(1.6s)→ 凝視 → 遮罩後面天亮 → 淡出 */
+const $awaken = document.getElementById('awaken');
+
+function playAwaken(mode, onDone) {
+  $awaken.hidden = false;
+  requestAnimationFrame(() => $awaken.classList.add('on'));  // 全畫面轉暗
+  setTimeout(() => $awaken.classList.add('open'), 700);      // 眼皮撐開
+  setTimeout(() => setMode(mode), 3100);                     // 天亮(藏在遮罩後切換)
+  setTimeout(() => $awaken.classList.remove('on'), 3500);    // 淡出:睜眼後的世界已是白日
+  setTimeout(() => {
+    $awaken.hidden = true;
+    $awaken.classList.remove('open');
+    onDone();
+  }, 4400);
+}
+
+function addChoice(label, fn) {
+  const btn = document.createElement('button');
+  btn.className = 'choice';
+  btn.textContent = label;
+  btn.onclick = fn;
+  $choices.appendChild(btn);
+}
+
+/* ===== 結局頁的色碼翻譯機連結 =====
+   部署時把 shuiyuan-color-compiler.html 和本遊戲檔放在同一個資料夾,
+   相對路徑就會成立;若翻譯機放在別的網址,把下面這行改成完整網址即可 */
+const DECODER_URL = 'shuiyuan-color-compiler.html';
+
+function addDecoderLink() {
+  const a = document.createElement('a');
+  a.className = 'choice decoder';
+  a.href = DECODER_URL;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = '市場的牆會說話:色碼翻譯機';
+  a.addEventListener('click', () => track('open_decoder', { from_node: currentNodeId }));
+  $choices.appendChild(a);
+}
+
+window.addEventListener('resize', () => drawScene(document.body.dataset.mode));
+
+/* =====================================================================
+   ★ 開場動畫控制 ★
+   ---------------------------------------------------------------------
+   INTRO_DURATION:開場自動播放的長度(毫秒)。到時間後自動進入遊戲;
+                  玩家也可按「跳過」立刻進入。CSS 招牌動畫約 2.6 秒,
+                  這裡設 3500 讓畫面停留一下。改長改短改這個數字即可。
+
+   ▍想換成自己的影片 / GIF 開場?
+     1. 把上方 <div id="intro"> 裡面的內容整段換成你的素材,例如:
+          影片:<video src="opening.mp4" autoplay muted playsinline
+                       style="max-width:100%;max-height:80vh"></video>
+          GIF :<img src="opening.gif" style="max-width:100%;max-height:80vh">
+        (記得保留 <button class="intro-skip" id="introSkip"> 那行跳過鈕)
+     2. 把素材檔(opening.mp4 / opening.gif)和這個 HTML 放同一個資料夾。
+     3. 若用影片,想「播完自動進場」可把下面 startGame 改成綁定影片的
+        ended 事件:document.querySelector('video').onended = startGame;
+   ===================================================================== */
+  const INTRO_DURATION = 7800;
+  const $intro = document.getElementById('intro');
+  let started = false;
+
+  /* ---------------------------------------------------------------
+     ▍雙足跡開場:貓與人,將要相聚
+     貓掌印從左下往上走,人類鞋印從左上往下走,
+     兩條足跡在招牌附近收攏,最後兩枚腳印隔著一小段距離對望。
+
+     每枚腳印是一張像素 SVG(每個 <rect> 是一格),想換圖就改格子。
+     TRAILS 陣列裡一條路徑一組設定:
+       svg     = 用哪個腳印圖
+       size    = 腳印大小(px)
+       steps   = 腳印數量
+       from/to = 起點與終點(0~1,佔畫面寬高的比例)
+       wiggle  = 路徑左右擺動幅度(0 = 走直線)
+       stride  = 左右腳張開的距離(px)
+       gap     = 每枚腳印出現的間隔(毫秒)
+       delay   = 這條足跡開始走的時間(毫秒)
+     想再加第三條足跡(例如一隻鳥),在 TRAILS 裡再加一組即可。
+     --------------------------------------------------------------- */
+  const PAW_SVG = `
+    <svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="1" width="2" height="2"/>
+      <rect x="3" y="0" width="2" height="2"/>
+      <rect x="6" y="1" width="2" height="2"/>
+      <rect x="1" y="4" width="6" height="2"/>
+      <rect x="2" y="6" width="4" height="1"/>
+    </svg>`;
+
+  const SHOE_SVG = `
+    <svg viewBox="0 0 8 13" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="0" width="4" height="1"/>
+      <rect x="1" y="1" width="6" height="6"/>
+      <rect x="2" y="7" width="4" height="1"/>
+      <rect x="2" y="10" width="4" height="3"/>
+    </svg>`;
+
+  const TRAILS = [
+    { // 貓:左下 → 招牌下緣,步子小而密,薑黃(暗中發亮的暖色)
+      svg: PAW_SVG,  size: 22, color: 'var(--c-ginger)',
+      steps: 12,
+      from: { x: 0.14, y: 0.95 },
+      to:   { x: 0.52, y: 0.60 },
+      wiggle: 0.07, stride: 10,
+      gap: 190, delay: 0
+    },
+    { // 人:右上 → 招牌上緣,步子大而疏,帆布藍(與貓的路徑對角對稱)
+      svg: SHOE_SVG, size: 30, color: 'var(--c-canvas)',
+      steps: 8,
+      from: { x: 0.86, y: 0.04 },
+      to:   { x: 0.48, y: 0.36 },
+      wiggle: 0.03, stride: 15,
+      gap: 285, delay: 300
+    }
+  ];
+
+  function trailPoint(cfg, t) { // t: 0~1,回傳該路徑上的一點(含左右擺動)
+    const W = window.innerWidth, H = window.innerHeight;
+    return {
+      x: (cfg.from.x + (cfg.to.x - cfg.from.x) * t) * W
+         + Math.sin(t * Math.PI * 1.5) * cfg.wiggle * W,
+      y: (cfg.from.y + (cfg.to.y - cfg.from.y) * t) * H
+    };
+  }
+
+  function spawnTrails() {
+    const $trail = document.getElementById('trail');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    TRAILS.forEach(cfg => {
+      for (let i = 0; i < cfg.steps; i++) {
+        const t  = i / (cfg.steps - 1);
+        const p  = trailPoint(cfg, t);
+        // 朝向:取路徑上前後各一小步的兩點算切線方向
+        // (這樣最後一枚腳印在終點也能算出正確角度)
+        const pA = trailPoint(cfg, Math.max(0, t - 0.025));
+        const pB = trailPoint(cfg, Math.min(1, t + 0.025));
+        const angle = Math.atan2(pB.y - pA.y, pB.x - pA.x) * 180 / Math.PI + 90;
+
+        // 左右腳交替:垂直於行進方向偏移
+        const side = (i % 2 === 0 ? 1 : -1) * cfg.stride;
+        const rad  = (angle - 90) * Math.PI / 180;
+        const ox   = -Math.sin(rad) * side;
+        const oy   =  Math.cos(rad) * side;
+
+        const paw = document.createElement('div');
+        paw.className = 'paw';
+        paw.innerHTML = cfg.svg;
+        if (cfg.color) paw.style.color = cfg.color;
+        paw.style.width  = cfg.size + 'px';
+        paw.style.height = cfg.size + 'px';
+        paw.style.left = (p.x + ox - cfg.size / 2) + 'px';
+        paw.style.top  = (p.y + oy - cfg.size / 2) + 'px';
+        paw.style.transform = `rotate(${angle}deg)`;
+        paw.style.animationDelay = reduce ? '0s' : (cfg.delay + i * cfg.gap) + 'ms';
+        $trail.appendChild(paw);
+      }
+    });
+  }
+  spawnTrails();
+
+  function startGame() {
+    if (started) return;
+    started = true;
+    track('intro_end', { skipped: !autoStarted });
+    $intro.classList.add('fade-out');
+    setTimeout(() => { $intro.style.display = 'none'; }, 600);
+    setMode('day');
+    goTo('start', true); // 第一幕直接顯示,不與開場淡出重疊
+  }
+
+  document.getElementById('introSkip').addEventListener('click', startGame);
+  let autoStarted = false;
+  setTimeout(() => { autoStarted = true; startGame(); }, INTRO_DURATION);
+</script>
+</body>
+</html>
