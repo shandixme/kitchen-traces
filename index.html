@@ -207,6 +207,7 @@
   /* 連結型選項(結局頁的色碼翻譯機):箭頭固定芋頭紫 */
   a.choice { display: block; text-decoration: none; }
   .choice.decoder::before { color: var(--c-taro) !important; }
+  .choice.creator::before { color: var(--c-eggplant) !important; }
   .choice:hover { background: var(--border); color: var(--panel); }
   .choice:active { transform: translate(4px,4px); box-shadow: none; }
   .choice:focus-visible { outline: 3px dashed var(--accent); outline-offset: 3px; }
@@ -1011,13 +1012,17 @@ function typeText(str, onDone) {
   $text.classList.remove('done');
   $hint.textContent = '點擊文字可加速';
   let i = 0;
+  let finished = false;              // 防止完成後被重複觸發(會導致選項重複生成)
   typing = setInterval(() => {
     $text.textContent = str.slice(0, ++i);
     if (i >= str.length) finish();
   }, TYPE_SPEED);
 
   function finish() {
+    if (finished) return;
+    finished = true;
     clearInterval(typing);
+    $text.onclick = null;            // 解除加速點擊,避免再次觸發
     $text.textContent = str;
     $text.classList.add('done');
     $hint.textContent = '';
@@ -1121,6 +1126,7 @@ function renderNode(node) {
   if (node.ending) track('ending_reached', { ending: node.ending, node_id: currentNodeId });
 
   const startText = () => typeText(node.text, () => {
+    $choices.innerHTML = '';   // 保險:確保選項不會疊加
     if (node.ending) {
       const tag = document.createElement('div');
       tag.className = 'ending-tag';
@@ -1175,10 +1181,13 @@ function addChoice(label, fn) {
   $choices.appendChild(btn);
 }
 
-/* ===== 結局頁的色碼翻譯機連結 =====
-   部署時把 shuiyuan-color-compiler.html 和本遊戲檔放在同一個資料夾,
-   相對路徑就會成立;若翻譯機放在別的網址,把下面這行改成完整網址即可 */
+/* ===== 結局頁的外部連結 =====
+   DECODER_URL:色碼翻譯機。部署時把 shuiyuan-color-compiler.html 和本檔
+     放在同一個資料夾,相對路徑就會成立;放在別處則改成完整網址。
+   CREATOR_URL:創作者介紹。填入網址後,結局頁才會出現這顆按鈕;
+     留空則自動不顯示。 */
 const DECODER_URL = 'shuiyuan-color-compiler.html';
+const CREATOR_URL = 'https://shandixme.com/';
 
 function addDecoderLink() {
   const a = document.createElement('a');
@@ -1189,6 +1198,16 @@ function addDecoderLink() {
   a.textContent = '市場的牆會說話:色碼翻譯機';
   a.addEventListener('click', () => track('open_decoder', { from_node: currentNodeId }));
   $choices.appendChild(a);
+
+  if (!CREATOR_URL) return;
+  const b = document.createElement('a');
+  b.className = 'choice creator';
+  b.href = CREATOR_URL;
+  b.target = '_blank';
+  b.rel = 'noopener';
+  b.textContent = '關於創作者';
+  b.addEventListener('click', () => track('open_creator', { from_node: currentNodeId }));
+  $choices.appendChild(b);
 }
 
 window.addEventListener('resize', () => drawScene(document.body.dataset.mode));
