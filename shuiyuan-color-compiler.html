@@ -54,23 +54,31 @@
   .out{font-size:30px;letter-spacing:4px;line-height:1.5;min-height:52px;text-align:center;padding:8px 4px;word-break:break-all;}
   .ctr{display:flex;gap:10px;justify-content:center;margin-top:6px;}
   .hidden{display:none;}
+  .langbar{text-align:right;margin-bottom:6px;}
+  .lang-switch{background:var(--panel);color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;}
+  .lang-switch b{font-weight:400;}
+  .lang-switch b.on{color:var(--ink);border-bottom:2px solid var(--acc);}
+  html[lang="en"] h1{letter-spacing:0;line-height:1.4;}
+  html[lang="en"] .tabs button{letter-spacing:0;}
+  html[lang="en"] .sw button{line-height:1.1;}
   footer{color:#45588a;font-size:12px;text-align:center;margin-top:22px;letter-spacing:1px;}
 </style>
 
 <main>
-<h1>廚房裡的足跡<b>色碼翻譯機</b></h1>
-<p class="sub">市場的牆會說話 — 顏色是注音,足跡是空格</p>
+<div class="langbar"><button class="lang-switch" id="langBtn" type="button"></button></div>
+<h1 data-t="h1">廚房裡的足跡<b>色碼翻譯機</b></h1>
+<p class="sub" data-t="sub">市場的牆會說話 — 顏色是注音,足跡是空格</p>
 
 <div class="tabs">
-  <button id="tabDec" class="on">讀牆 · 色塊→文字</button>
-  <button id="tabEnc">寫牆 · 文字→色塊</button>
+  <button id="tabDec" class="on" data-t="tabDec">讀牆 · 色塊→文字</button>
+  <button id="tabEnc" data-t="tabEnc">寫牆 · 文字→色塊</button>
 </div>
 
 <!-- ============ 解碼:讀牆 ============ -->
 <section id="dec" class="panel">
-  <p class="hint">找到牆上的一根色欄:每根色欄分<b>上、下</b>兩格。先點它的上格顏色,再點下格顏色,注音就會出現。看到 🐾 就按足跡鍵換下一個字。</p>
+  <p class="hint" data-t="decHint">找到牆上的一根色欄:每根色欄分<b>上、下</b>兩格。先點它的上格顏色,再點下格顏色,注音就會出現。看到 🐾 就按足跡鍵換下一個字。</p>
 
-  <div class="step">第一步:<b id="stepText">點「上格」的顏色</b></div>
+  <div class="step"><span data-t="step">第一步:</span><b id="stepText">點「上格」的顏色</b></div>
   <div class="sw" id="swatches"></div>
 
   <div class="row" style="justify-content:center;margin-top:14px">
@@ -79,22 +87,22 @@
 
   <div class="out" id="output"></div>
   <div class="ctr">
-    <button class="ghost" id="pawBtn">🐾 換字</button>
-    <button class="ghost" id="delBtn">⌫ 退回</button>
-    <button class="ghost" id="clrBtn">清除</button>
+    <button class="ghost" id="pawBtn" data-t="pawBtn">🐾 換字</button>
+    <button class="ghost" id="delBtn" data-t="delBtn">⌫ 退回</button>
+    <button class="ghost" id="clrBtn" data-t="clrBtn">清除</button>
   </div>
   <div class="frame" style="padding:8px"><canvas id="stripCv" height="0"></canvas></div>
 
   <div class="row" style="justify-content:center;margin-top:14px">
-    <button class="act" id="photoBtn">📷 拍照解讀</button>
+    <button class="act" id="photoBtn" data-t="photoBtn">📷 拍照解讀</button>
     <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
   </div>
   <div id="photoPanel" class="hidden">
     <p class="hint" id="photoHint">請盡量<b>正對</b>色帶拍攝。照片載入後,先點色帶的<b>左上角</b>,再點<b>右下角</b>,就會自動翻譯。</p>
     <div class="frame" style="padding:8px"><canvas id="photoCv" style="cursor:crosshair;touch-action:manipulation"></canvas></div>
     <div class="ctr">
-      <button class="ghost" id="photoReset">重新框選</button>
-      <button class="ghost" id="wbBtn">校色(點照片中的晨霧白)</button>
+      <button class="ghost" id="photoReset" data-t="photoReset">重新框選</button>
+      <button class="ghost" id="wbBtn" data-t="wbBtn">校色(點照片中的晨霧白)</button>
     </div>
   </div>
 </section>
@@ -103,28 +111,28 @@
 <section id="enc" class="panel hidden">
   <textarea id="src" placeholder="輸入想寫上牆的話⋯">貓咪,你要帶我去哪裡?</textarea>
   <div class="row">
-    <button class="act" id="convert">譯成色塊</button>
-    <label class="f"><input type="checkbox" id="labels" checked> 對照字幕</label>
-    <label class="f"><input type="checkbox" id="bgTrans"> 透明背景</label>
+    <button class="act" id="convert" data-t="convert">譯成色塊</button>
+    <label class="f"><input type="checkbox" id="labels" checked> <span data-t="labels">對照字幕</span></label>
+    <label class="f"><input type="checkbox" id="bgTrans"> <span data-t="bgTrans">透明背景</span></label>
   </div>
-  <details><summary>修改注音(破音字用)</summary><div id="tablebox"></div></details>
+  <details><summary data-t="edit">修改注音(破音字用)</summary><div id="tablebox"></div></details>
   <div class="frame"><canvas id="cv"></canvas></div>
   <div class="row" style="justify-content:center">
-    <button class="ghost" id="exportBtn">匯出 PNG(10× 無損放大)</button>
+    <button class="ghost" id="exportBtn" data-t="exportBtn">匯出 PNG(10× 無損放大)</button>
   </div>
   <p class="hint" id="libstate" style="text-align:center"></p>
 </section>
 
-<footer>水源市場 ・ 廚房裡的足跡會帶我通往哪裡?</footer>
+<footer data-t="footer">水源市場 ・ 廚房裡的足跡會帶我通往哪裡?</footer>
 </main>
 
 <script>
 /* ==================== 系統設定 ==================== */
 const PALETTE=[
- {name:'茄夜紫',hex:'#47305e'},{name:'晨霧白',hex:'#faf3f0',light:1},
- {name:'洛神紅',hex:'#b8536e'},{name:'薑黃',hex:'#eecb82',light:1},
- {name:'蔥綠',hex:'#8ac79e',light:1},{name:'帆布藍',hex:'#86a4e7',light:1},
- {name:'芋頭紫',hex:'#8d7ca3'},{name:'木瓜橘',hex:'#f0906b',light:1},
+ {name:'茄夜紫',en:'Eggplant',hex:'#47305e'},{name:'晨霧白',en:'Mist',hex:'#faf3f0',light:1},
+ {name:'洛神紅',en:'Roselle',hex:'#b8536e'},{name:'薑黃',en:'Turmeric',hex:'#eecb82',light:1},
+ {name:'蔥綠',en:'Scallion',hex:'#8ac79e',light:1},{name:'帆布藍',en:'Canvas',hex:'#86a4e7',light:1},
+ {name:'芋頭紫',en:'Taro',hex:'#8d7ca3'},{name:'木瓜橘',en:'Papaya',hex:'#f0906b',light:1},
 ];
 const ZHUYIN=[...'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㄧㄨㄩ'];
 const PUNCT={'、':55,',':56,',':56,'。':57,'.':57,'!':58,'!':58,'?':63,'?':63};
@@ -137,6 +145,72 @@ const FALLBACK_DICT={貓:'ㄇㄠ1',咪:'ㄇㄧ1',你:'ㄋㄧ3',要:'ㄧㄠ4',帶
 /* ================================================== */
 
 const $=id=>document.getElementById(id);
+
+/* ==================== 語言 ====================
+   和遊戲共用同一個記憶(kt-lang):網址 ?lang= → 手動選過的 → 瀏覽器語言 */
+const T={
+zh:{html:'zh-Hant',pageTitle:'廚房裡的足跡色碼翻譯機',langLabel:'切換語言:中文/English',
+ h1:'廚房裡的足跡<b>色碼翻譯機</b>',sub:'市場的牆會說話 — 顏色是注音,足跡是空格',
+ tabDec:'讀牆 · 色塊→文字',tabEnc:'寫牆 · 文字→色塊',
+ decHint:'找到牆上的一根色欄:每根色欄分<b>上、下</b>兩格。先點它的上格顏色,再點下格顏色,注音就會出現。看到 🐾 就按足跡鍵換下一個字。',
+ step:'第一步:',up:'點「上格」的顏色',lo:'再點「下格」的顏色',
+ pawBtn:'🐾 換字',delBtn:'⌫ 退回',clrBtn:'清除',photoBtn:'📷 拍照解讀',photoReset:'重新框選',wbBtn:'校色(點照片中的晨霧白)',
+ pIntro:'請盡量<b>正對</b>色帶拍攝。照片載入後,先點色帶的<b>左上角</b>,再點<b>右下角</b>,就會自動翻譯。',
+ pCorners:'先點色帶的<b>左上角</b>,再點<b>右下角</b>。',
+ pWb:'點一下照片中確定是<b>晨霧白</b>的色塊。',
+ pWbRescan:'已校色。重新掃描中⋯',pWbDone:'已校色。請點色帶的<b>左上角</b>與<b>右下角</b>。',
+ pSmall:'框選範圍太小,請重新點<b>左上角</b>與<b>右下角</b>。',
+ pNone:'掃不到可辨識的色欄 — 試試<b>校色</b>,或重拍更正面、光線更均勻的照片。',
+ pFound:n=>`讀到 ${n} 根色欄。如果結果怪怪的:先<b>校色</b>再重框,或改用上方點色盤手動輸入。`,
+ src:'輸入想寫上牆的話⋯',convert:'譯成色塊',labels:'對照字幕',bgTrans:'透明背景',edit:'修改注音(破音字用)',
+ exportBtn:'匯出 PNG(10× 無損放大)',lib:'自動注音無法載入,請在「修改注音」手動輸入',
+ tones:['一聲','二聲','三聲','四聲','輕聲'],footer:'水源市場 ・ 廚房裡的足跡會帶我通往哪裡?'},
+en:{html:'en',pageTitle:'Color Code Translator — Where Do the Traces in the Kitchen Lead?',langLabel:'Switch language: 中文 / English',
+ h1:'Traces in the Kitchen <b>Color Code Translator</b>',sub:'The market walls can talk — colors are sounds, paw prints are spaces',
+ tabDec:'Read · colors→text',tabEnc:'Write · text→colors',
+ decHint:'Find a color column on the wall. Each one has an <b>upper</b> and a <b>lower</b> block. Tap the upper color, then the lower one, and a symbol will appear. When you see a 🐾, press the paw key to start the next word.<br><br>The symbols are <b>Zhuyin</b> (ㄅㄆㄇㄈ), the phonetic script used in Taiwan. They spell out the sounds of Mandarin, so ask someone nearby to read them aloud for you.',
+ step:'Step: ',up:'tap the upper color',lo:'now tap the lower color',
+ pawBtn:'🐾 Next word',delBtn:'⌫ Undo',clrBtn:'Clear',photoBtn:'📷 Read from a photo',photoReset:'Select again',wbBtn:'Fix colors (tap Mist white)',
+ pIntro:'Face the color strip as <b>straight on</b> as you can. Once the photo loads, tap the <b>top-left</b> corner of the strip, then the <b>bottom-right</b>, and it will be translated for you.',
+ pCorners:'Tap the <b>top-left</b> corner of the strip, then the <b>bottom-right</b>.',
+ pWb:'Tap a block in the photo that you are sure is <b>Mist</b> (the off-white).',
+ pWbRescan:'Colors corrected. Scanning again...',pWbDone:'Colors corrected. Now tap the <b>top-left</b> and <b>bottom-right</b> corners of the strip.',
+ pSmall:'That area is too small. Tap the <b>top-left</b> and <b>bottom-right</b> corners again.',
+ pNone:'No color columns found. Try <b>Fix colors</b>, or take another photo straight on and in even light.',
+ pFound:n=>`Found ${n} color column${n===1?'':'s'}. If the result looks off, use <b>Fix colors</b> and select again, or tap the colors in by hand above.`,
+ src:'Type something in Chinese to write on the wall...',convert:'Turn into colors',labels:'Show captions',bgTrans:'Transparent background',edit:'Edit Zhuyin (for characters with several readings)',
+ exportBtn:'Export PNG (10×, lossless)',lib:'Automatic Zhuyin could not load. Please type it in under "Edit Zhuyin".',
+ tones:['1st tone','2nd tone','3rd tone','4th tone','Neutral'],footer:'Shuiyuan Market ・ Where Do the Traces in the Kitchen Lead?'}
+};
+let lang=(()=>{
+  const pick=v=>(v||'').toLowerCase().startsWith('zh')?'zh':'en';
+  const u=new URLSearchParams(location.search).get('lang'); if(u)return pick(u);
+  try{const s=localStorage.getItem('kt-lang');if(s==='zh'||s==='en')return s;}catch(e){}
+  return pick((navigator.languages&&navigator.languages[0])||navigator.language);
+})();
+let hintKey='pIntro',hintArg=null,libFailed=false;
+function setHint(k,arg){hintKey=k;hintArg=arg;const v=T[lang][k];$('photoHint').innerHTML=typeof v==='function'?v(arg):v;}
+function setStep(){$('stepText').textContent=T[lang][curUp===null?'up':'lo'];}
+function applyLang(){
+  const t=T[lang];
+  document.documentElement.lang=t.html;document.title=t.pageTitle;
+  document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=t[e.dataset.t];});
+  $('src').placeholder=t.src;
+  $('langBtn').innerHTML=`<b class="${lang==='zh'?'on':''}">中</b> / <b class="${lang==='en'?'on':''}">EN</b>`;
+  $('langBtn').setAttribute('aria-label',t.langLabel);
+  [...$('swatches').children].forEach((b,i)=>{b.textContent=lang==='en'?PALETTE[i].en:PALETTE[i].name;});
+  setStep();setHint(hintKey,hintArg);
+  $('libstate').textContent=libFailed?t.lib:'';
+  document.querySelectorAll('#tablebox option').forEach(o=>{o.textContent=t.tones[o.value-1];});
+}
+$('langBtn').onclick=()=>{
+  lang=lang==='zh'?'en':'zh';
+  try{localStorage.setItem('kt-lang',lang);}catch(e){}
+  const url=new URL(location.href);
+  if(url.searchParams.has('lang')){url.searchParams.delete('lang');try{history.replaceState(null,'',url);}catch(e){}}
+  if(typeof gtag==='function')gtag('event','language_switch',{node_id:'decoder',game_lang:lang});
+  applyLang();
+};
 
 /* ---------- 分頁 ---------- */
 $('tabDec').onclick=()=>{sw(true)};
@@ -165,19 +239,19 @@ function pick(i){
   if(curUp===null){
     curUp=i;
     $('pvUp').style.background=PALETTE[i].hex;
-    $('stepText').textContent='再點「下格」的顏色';
+    setStep();
   }else{
     cols.push({up:curUp,lo:i});
     curUp=null;
     $('pvUp').style.background='#1b2747';
     $('pvLo').style.background='#1b2747';
-    $('stepText').textContent='點「上格」的顏色';
+    setStep();
     refreshDecode();
   }
 }
 $('pawBtn').onclick=()=>{ if(cols.length&&cols[cols.length-1]!=='paw'){cols.push('paw');refreshDecode();} };
-$('delBtn').onclick=()=>{ if(curUp!==null){curUp=null;$('pvUp').style.background='#1b2747';$('stepText').textContent='點「上格」的顏色';} else {cols.pop();refreshDecode();} };
-$('clrBtn').onclick=()=>{ cols=[];curUp=null;refreshDecode();$('pvUp').style.background='#1b2747';$('stepText').textContent='點「上格」的顏色'; };
+$('delBtn').onclick=()=>{ if(curUp!==null){curUp=null;$('pvUp').style.background='#1b2747';setStep();} else {cols.pop();refreshDecode();} };
+$('clrBtn').onclick=()=>{ cols=[];curUp=null;refreshDecode();$('pvUp').style.background='#1b2747';setStep(); };
 
 /* ---------- 拍照解讀 ---------- */
 let photoPts=[], wbGain=[1,1,1], wbMode=false, photoLoaded=false;
@@ -190,16 +264,16 @@ $('photoInput').onchange=e=>{
     const sc=Math.min(1,MAX/img.width);
     cv.width=img.width*sc; cv.height=img.height*sc;
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    photoLoaded=true; photoPts=[]; wbGain=[1,1,1];
+    photoLoaded=true; photoSrc=null; photoPts=[]; wbGain=[1,1,1];
     $('photoPanel').classList.remove('hidden');
-    $('photoHint').innerHTML='先點色帶的<b>左上角</b>,再點<b>右下角</b>。';
+    setHint('pCorners');
     URL.revokeObjectURL(img.src);
   };
   img.src=URL.createObjectURL(f);
   e.target.value='';
 };
-$('photoReset').onclick=()=>{ if(!photoLoaded)return; photoPts=[]; redrawPhoto(); $('photoHint').innerHTML='先點色帶的<b>左上角</b>,再點<b>右下角</b>。'; };
-$('wbBtn').onclick=()=>{ if(!photoLoaded)return; wbMode=true; $('photoHint').innerHTML='點一下照片中確定是<b>晨霧白</b>的色塊。'; };
+$('photoReset').onclick=()=>{ if(!photoLoaded)return; photoPts=[]; redrawPhoto(); setHint('pCorners'); };
+$('wbBtn').onclick=()=>{ if(!photoLoaded)return; wbMode=true; setHint('pWb'); };
 
 let photoSrc=null; // 保留原始畫面供重繪
 function redrawPhoto(){
@@ -224,7 +298,7 @@ $('photoCv').addEventListener('click',e=>{
     const n=d.length/4;r0/=n;g0/=n;b0/=n;
     wbGain=[250/Math.max(r0,1),243/Math.max(g0,1),240/Math.max(b0,1)];
     wbMode=false;
-    $('photoHint').innerHTML='已校色。'+(photoPts.length===2?'重新掃描中⋯':'請點色帶的<b>左上角</b>與<b>右下角</b>。');
+    setHint(photoPts.length===2?'pWbRescan':'pWbDone');
     if(photoPts.length===2)scanStrip();
     return;
   }
@@ -259,7 +333,7 @@ function scanStrip(){
   const[a,b]=photoPts;
   const x0=Math.round(Math.min(a.x,b.x)),y0=Math.round(Math.min(a.y,b.y));
   const w=Math.round(Math.abs(b.x-a.x)),h=Math.round(Math.abs(b.y-a.y));
-  if(w<20||h<10){$('photoHint').innerHTML='框選範圍太小,請重新點<b>左上角</b>與<b>右下角</b>。';photoPts=[];redrawPhoto();return;}
+  if(w<20||h<10){setHint('pSmall');photoPts=[];redrawPhoto();return;}
   const img=ctx.getImageData(0,0,cv.width,cv.height).data,W=cv.width;
   const yU=y0+Math.round(h*0.27), yL=y0+Math.round(h*0.73);
   const step=Math.max(1,Math.floor(w/240));
@@ -291,9 +365,9 @@ function scanStrip(){
   }
   while(out[0]==='paw')out.shift();
   while(out[out.length-1]==='paw')out.pop();
-  if(!out.length){$('photoHint').innerHTML='掃不到可辨識的色欄 — 試試<b>校色</b>,或重拍更正面、光線更均勻的照片。';return;}
+  if(!out.length){setHint('pNone');return;}
   cols=out;curUp=null;refreshDecode();redrawPhoto();
-  $('photoHint').innerHTML=`讀到 ${out.filter(c=>c!=='paw').length} 根色欄。如果結果怪怪的:先<b>校色</b>再重框,或改用上方點色盤手動輸入。`;
+  setHint('pFound',out.filter(c=>c!=='paw').length);
 }
 
 
@@ -329,7 +403,7 @@ const CDN=['https://cdnjs.cloudflare.com/ajax/libs/pinyin-pro/3.26.0/index.min.j
  'https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.min.js',
  'https://unpkg.com/pinyin-pro@3.26.0/dist/index.min.js'];
 (function tryLoad(i){
-  if(i>=CDN.length){$('libstate').textContent='自動注音無法載入,請在「修改注音」手動輸入';return;}
+  if(i>=CDN.length){libFailed=true;$('libstate').textContent=T[lang].lib;return;}
   const s=document.createElement('script');s.src=CDN[i];
   s.onload=()=>{engineReady=!!window.pinyinPro;if(!engineReady)tryLoad(i+1);};
   s.onerror=()=>tryLoad(i+1);
@@ -381,7 +455,7 @@ function buildTable(){
   model.forEach((m,i)=>{
     if(m.type!=='char')return;
     html+=`<tr><td>${m.ch}</td><td><input value="${m.zhuyin}" data-i="${i}" data-k="z"></td>
-    <td><select data-i="${i}" data-k="t">${[1,2,3,4,5].map(t=>`<option value="${t}"${t===m.tone?' selected':''}>${['一','二','三','四','輕'][t-1]}聲</option>`).join('')}</select></td></tr>`;
+    <td><select data-i="${i}" data-k="t">${[1,2,3,4,5].map(t=>`<option value="${t}"${t===m.tone?' selected':''}>${T[lang].tones[t-1]}</option>`).join('')}</select></td></tr>`;
   });
   $('tablebox').innerHTML=html+'</table>';
 }
@@ -466,5 +540,6 @@ $('exportBtn').onclick=()=>{
   a.download='shuiyuan-code.png';a.href=tmp.toDataURL('image/png');a.click();
   render();
 };
+applyLang();
 setTimeout(parseText,1200);
 </script>

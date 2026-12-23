@@ -23,7 +23,7 @@
      來源:https://github.com/ACh-K/Cubic-11 */
   @font-face {
     font-family: 'Cubic11';
-    src: url('https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11/fonts/Web/Cubic_11.woff2') format('woff2');
+    src: url('https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11/fonts/web/Cubic_11.woff2') format('woff2');
     font-display: swap;
   }
 
@@ -135,6 +135,38 @@
     letter-spacing: 2px;
     box-shadow: 3px 3px 0 var(--border);
   }
+  /* ===== 語言切換鈕(標題列與開場各一顆) ===== */
+  .controls { display: flex; gap: 12px; flex-shrink: 0; margin-left: 12px; }
+  .lang-switch {
+    background: var(--bg);
+    border: 3px solid var(--border);
+    color: var(--dim);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 3px 3px 0 var(--border);
+  }
+  .lang-switch b { font-weight: normal; }
+  .lang-switch b.on { color: var(--text); border-bottom: 3px solid var(--accent); }
+  .lang-switch:active { transform: translate(3px,3px); box-shadow: none; }
+  .lang-switch:focus-visible { outline: 3px dashed var(--accent); outline-offset: 3px; }
+  #intro .lang-switch {
+    position: absolute; top: 20px; right: 20px; z-index: 1;
+    font-family: 'Cubic11', monospace;
+    background: var(--night-bg); border-color: var(--night-border);
+    color: var(--night-dim); box-shadow: none;
+  }
+  #intro .lang-switch b.on { color: var(--night-text); border-color: var(--night-accent); }
+  @media (max-width: 480px) { .controls { flex-direction: column; } }
+
+  /* 英文版排版微調 */
+  html[lang="en"] body { line-height: 1.65; }
+  html[lang="en"] .titlebar h1 { letter-spacing: 0; line-height: 1.4; }
+  html[lang="en"] .ending-tag { letter-spacing: 1px; }
+  html[lang="en"] .intro-sign span { font-size: clamp(17px, 5.2vw, 38px); letter-spacing: 1px; }
+
   #modeToggle:active { transform: translate(3px,3px); box-shadow: none; }
   #modeToggle:focus-visible { outline: 3px dashed var(--accent); outline-offset: 3px; }
 
@@ -345,7 +377,7 @@
     opacity: 0;
     /* 足跡約 2.6 秒走完,招牌接著逐字亮起 */
     animation: charOn .4s steps(2) forwards;
-    animation-delay: calc(2.8s + var(--i) * .15s);
+    animation-delay: calc(2.8s + var(--i) * var(--step, .15s) - var(--elapsed, 0s));
   }
   @keyframes charOn {
     0%   { opacity: 0; transform: translateY(6px); }
@@ -429,12 +461,10 @@
 <div id="intro">
   <!-- 動物足跡:由 JS 沿路徑生成在這一層 -->
   <div id="trail" aria-hidden="true"></div>
-  <!-- 招牌文字:一個 span 一個字,--i 是亮起順序(接續前一行的序號) -->
-  <div class="intro-sign">
-    <div class="line"><span style="--i:0">廚</span><span style="--i:1">房</span><span style="--i:2">裡</span><span style="--i:3">的</span><span style="--i:4">足</span><span style="--i:5">跡</span></div>
-    <div class="line"><span style="--i:6">會</span><span style="--i:7">帶</span><span style="--i:8">我</span><span style="--i:9">通</span><span style="--i:10">往</span><span style="--i:11">哪</span><span style="--i:12">裡</span><span style="--i:13">?</span></div>
-  </div>
-  <div class="intro-sub">Where Do the Traces in the Kitchen Lead?</div>
+  <button class="lang-switch" type="button"></button>
+  <!-- 招牌文字由 JS 依語言逐字生成,標題內容在 UI.zh.sign / UI.en.sign -->
+  <div class="intro-sign" id="introSign"></div>
+  <div class="intro-sub" id="introSub">Where Do the Traces in the Kitchen Lead?</div>
   <div class="intro-credit">Project by Shandi YC Hsin</div>
   <button class="intro-skip" id="introSkip">▶ 跳過 SKIP</button>
 </div>
@@ -448,10 +478,13 @@
   <div id="wipe" aria-hidden="true"></div>
   <div class="titlebar">
     <div>
-      <h1>廚房裡的足跡會帶我通往哪裡?</h1>
-      <div class="sub">Where Do the Traces in the Kitchen Lead?</div>
+      <h1 id="title">廚房裡的足跡會帶我通往哪裡?</h1>
+      <div class="sub" id="subtitle">Where Do the Traces in the Kitchen Lead?</div>
     </div>
-    <button id="modeToggle" aria-label="切換日夜模式">☾ 夜</button>
+    <div class="controls">
+      <button class="lang-switch" type="button"></button>
+      <button id="modeToggle" type="button" aria-label="切換日夜模式">☾ 夜</button>
+    </div>
   </div>
 
   <div class="scene" id="scene" aria-hidden="true"></div>
@@ -462,7 +495,7 @@
 
   <footer>
     <span id="progress">— 序章 —</span>
-    <span>2026 巷弄藝術節</span>
+    <span id="festival">2026 巷弄藝術節</span>
   </footer>
   <div class="credit">Project by Shandi YC Hsin</div>
 </div>
@@ -958,6 +991,226 @@ const STORY = {
 };
 
 /* =====================================================================
+   ★ 英文故事 ★  編號和上面的 STORY 一一對應,只放文字;
+   分支走向、日夜、過場都沿用 STORY,改劇情結構時不用動這裡。
+   choices 的順序要和 STORY 裡的選項順序相同。
+   某一節沒有英文時,會自動顯示中文。
+   ===================================================================== */
+const NEXT_EN = ["Continue"];
+const STORY_EN = {
+  start: { label: "— Shuiyuan Market —", choices: NEXT_EN,
+    text: "You stand at the entrance of Shuiyuan Market. The place is humming with voices." },
+  "2": { choices: NEXT_EN,
+    text: "People come and go around you. Vendors call out; buyers and sellers chat back and forth.\nThe voices of the market sound like the most natural, most harmonious music in the city." },
+  "3": { choices: NEXT_EN,
+    text: "You take a deep breath.\nAt once your nose fills with the smell that belongs only to markets: raw and cooked mingled together, damp and heavy." },
+  "4": { text: "A thought comes to you out of nowhere...",
+    choices: ["This feels so familiar", "This feels so strange", "I can't put this feeling into words"] },
+  "5A": { choices: NEXT_EN,
+    text: "So familiar...\nAs if I have been here before.\nAs if something from my childhood is waking up." },
+  "5B": { choices: NEXT_EN,
+    text: "So strange...\nThis is not the kind of place I am used to." },
+  "5C": { choices: NEXT_EN,
+    text: "What is this feeling...\nI really can't find the words." },
+  "6": { choices: NEXT_EN,
+    text: "\"Excuse me, coming through.\"\nPeople hard at work weave past you, as if to remind you, again and again, of where you are." },
+  "7": { text: "You look around. Something catches your eye...",
+    choices: ["The deli stall", "The flower shop", "The fruit stall"] },
+  "8A": { choices: NEXT_EN,
+    text: "There is a bit of a line at the deli stall.\nPeople gaze at the food in the display case, eagerly debating what to buy." },
+  "8B": { choices: NEXT_EN,
+    text: "Flowers of every color crowd the front of the shop, giving off a clean, light scent.\nIn a market full of the smell of food, it seems a little out of place." },
+  "8C": { choices: NEXT_EN,
+    text: "The sweet scent of fruit rushes up to meet you.\nBefore you lies everything in season, a riot of color." },
+  "9": { text: "You drift for a moment, looking at it all.\nThen you remember. You came to the market because...",
+    choices: ["I have shopping to do", "I'm here for the art festival", "I just happened to be passing by"] },
+  "10": { choices: NEXT_EN,
+    text: "You take a deep breath, leave the stall behind, and walk further into the market.\nThe deeper you go, the thicker its smell becomes." },
+  "11": { choices: NEXT_EN,
+    text: "Suddenly, a dark shape flashes past the corner of your eye.\nBefore you know it, you are following where it went." },
+  "12": { choices: NEXT_EN,
+    text: "You hurry after it and round the corner, only to find that the dark shape is a black cat." },
+  "13": { text: "The cat is slender and sleek. You wonder if someone looks after it.\nIt glances back at you a few times, quite unbothered by your stare.\nYou decide to...",
+    choices: ["Keep following it", "Ignore it"] },
+  "14": { ending: "Failed Ending",
+    text: "You turn your attention away from the black cat. In a blink it slips into the dark beneath a table and is gone.\nYou leave the market alone, having seen nothing at all." },
+  "15": { choices: NEXT_EN,
+    text: "\"Where are you taking me, kitty?\" you wonder.\nThe black cat lowers its head to lick its fur, almost as if nodding in answer." },
+  "16": { choices: NEXT_EN,
+    text: "You follow it through the crowd.\nEveryone around you is absorbed in their own business. No one notices the black cat.\nNow and then it looks back, making sure you are keeping up." },
+  "17": { text: "It steps onto the escalator.\nYou decide to...",
+    choices: ["Keep following it", "Give up and watch it go"] },
+  "18": { choices: NEXT_EN,
+    text: "You follow it up to the second floor of the market.\nA heavy smell of raw meat floods your nose.\nIt comes from the butcher stalls on either side. There are traces of bloody water on the floor." },
+  "19": { text: "The sight strikes you as...",
+    choices: ["Utterly unfamiliar", "Fascinatingly new", "Nothing special"] },
+  "20": { choices: NEXT_EN,
+    text: "You look around and find the black cat again.\nIt sits by a table leg in front of a butcher stall, looking back at you, as if waiting for you to catch up." },
+  "21": { choices: NEXT_EN,
+    text: "You follow the black cat once more. Light and quick, it threads its way between the stalls, and for a moment you lose your bearings." },
+  "22": { choices: NEXT_EN,
+    text: "Along the passage, some shops have turned off their lights and shut their doors.\nThe air up here is nothing like the floor below." },
+  "23": { choices: NEXT_EN,
+    text: "There is not a single window to the outside, as far as you can see. You begin to lose your sense of time. You can no longer tell if it is day or night." },
+  "24": { choices: NEXT_EN,
+    text: "\"Hey... hey...\"\nSomeone seems to be calling you.\nThe black cat comes over and rubs against your leg." },
+  "25": { choices: NEXT_EN,
+    text: "You look down at the black cat. Its eyes, amber as glass marbles, are fixed on you too.\n\"That can't be the cat talking, can it?\"\nyou think to yourself.\nThe black cat shakes its head, as if to say no." },
+  "26": { choices: NEXT_EN,
+    text: "\"Hey... hey...\"\nThe voice grows louder, more urgent.\nYou look all around, trying to find where it is coming from." },
+  "27": { choices: NEXT_EN,
+    text: "\"Hey... over here!\"\nIt is the voice of a little girl.\nShe is crouching in the shadows in neat, clean clothes. The black cat pads softly over to her." },
+  "28": { choices: NEXT_EN,
+    text: "\"Told you it wasn't me.\"\nThe black cat looks back at you as it says this.\nHearing it speak, you jump." },
+  "29": { choices: NEXT_EN,
+    text: "\"Why are you here?\"\nThe little girl carries on, paying no mind to your surprise.\n\"This one kept following me!\"\nThe black cat circles the girl, answering her question.\nAnd you cannot find a single word to say." },
+  "30": { text: "\"Why are you here?\"\nThe little girl looks at you intently and asks again. You answer...",
+    choices: ["I was curious...", "I was just following the cat", "No particular reason"] },
+  "31": { choices: NEXT_EN,
+    text: "\"You shouldn't have come here.\"\nThe little girl says this to you, then looks at the black cat.\n\"Oh well. Come along, then.\"\nShe doesn't sound like a child. There is something of a grown-up's resignation in her voice." },
+  "32": { text: "You look around and realize, with a start, that you cannot hear a single human voice. The whole corridor is unnervingly quiet.\nYou decide to...",
+    choices: ["Follow them", "Make an excuse and leave"] },
+  "33": { choices: NEXT_EN,
+    text: "This is all far too strange. You decide to get out of here.\nYou turn back, round a corner and quicken your pace, but no matter how far you walk, the corridor never ends." },
+  "34": { ending: "Loop Ending",
+    text: "Whichever way you go, you see only the very same shops, the very same signs, as if time had stopped for good.\nYou are trapped in an endless loop, with no way out to be found." },
+  "35": { choices: NEXT_EN,
+    text: "You follow the little girl and the black cat.\nThey look at each other and nod, seemingly pleased with your decision.\n\"Come on, I'll show you around, and then... I'll see you out.\"\nThe little girl says with a smile." },
+  "36": { choices: NEXT_EN,
+    text: "\"You'd better be careful. This isn't the kind of market you think it is.\"\nPassing the tailor's shop, the little girl stops to run her fingers over the spools of thread on the wall, then turns back to tell you this." },
+  "37": { text: "You reply...",
+    choices: ["Then what kind of market is it?", "What do you mean?", "(Say nothing)"] },
+  "38": { choices: NEXT_EN,
+    text: "\"You think a market is only for buying and selling?\"\nThe little girl gives a cold laugh, with a look far beyond her years. \"Well, it isn't.\"\nYou come to the dessert shop's freezer. The stall, so lively on any other day, is now without a sound." },
+  "39": { text: "\"Isn't it, though? A market's a place to eat, and that's that!\"\nThe black cat licks a front paw and wipes its face, as if it were nothing.\nYou reply...",
+    choices: ["The cat is right!", "Markets are for other things too!", "(Say nothing)"] },
+  "40": { choices: NEXT_EN,
+    text: "\"Huh? Just for eating?\"\nThe little girl tilts her head, thinks it over, and says,\n\"I suppose so. There's more food here than anyone could ever finish... But have you never wondered where it all comes from?\"" },
+  "41": { choices: NEXT_EN,
+    text: "\"The market...\"" },
+  "42": { choices: NEXT_EN,
+    text: "\"You all eat and drink your way through the market. Has it never crossed your mind that one day the market might swallow you?\"\nThe little girl looks at you as she says it, as if it were nothing." },
+  "43": { text: "You reply...",
+    choices: ["What do you mean?", "Isn't that a bit too scary?", "(Say nothing)"] },
+  "44": { choices: NEXT_EN,
+    text: "\"What's wrong? Does it scare you?\"\nthe little girl says idly as she walks.\n\"The food in the market keeps all of you fed. Something has to keep the market fed, too. Isn't that only natural?\"" },
+  "45": { choices: NEXT_EN,
+    text: "\"I couldn't care less about all that!\"\nthe black cat replies, licking its paw.\n\"If it's in the market and I want it, I eat it! As long as my belly's full, that's good enough for me!\"" },
+  "46": { choices: NEXT_EN,
+    text: "\"Must be nice to be a cat, saying things like that without a shred of shame...\"\nThe little girl mutters at the cat, then turns to you.\n\"Come on! While the market is still asleep, let me get you back to where you belong!\"" },
+  "47": { choices: NEXT_EN,
+    text: "\"Before you go back, there are a few things you must remember.\"\nThe little girl stops at the mouth of the passage and turns around.\nHer face is grave and serious." },
+  "48": { choices: NEXT_EN,
+    text: "\"First, tread lightly, like a cat.\"\n\"Then, whatever you hear, never, ever look back.\"\n\"And last...\" She pauses, her eyes fixed straight on yours.\n\"No matter how good something smells, don't stop, and don't eat it.\"" },
+  "49": { choices: NEXT_EN,
+    text: "\"It's about to wake up.\"\nThe little girl turns and walks on, talking as if to herself.\n\"When you've only just woken up, it's hard for anyone to tell what is food and what isn't.\"" },
+  "50": { choices: NEXT_EN,
+    text: "You head back the way you came, but the path is like a loop that never reaches its end.\nYou don't know when it began, but a low, steady hum is coming from deep in the passage.\nLike the drone of a refrigerator, or like something breathing.\nBeneath your feet, the floor begins to tremble in waves." },
+  "51": { text: "Tap. Tap. Tap...\nFootsteps behind you, unhurried, echoing down the corridor.\nThe black cat turns around without a care, looks behind, then looks at you.\nYou decide to...",
+    choices: ["Look back, just once", "Pretend not to hear and keep walking"] },
+  "51A": { ending: "Darkness Ending",
+    text: "You are too curious. You can't help but look back.\nA black shadow surges at you like a wave and swallows you whole.\nBeyond the darkness, you can see nothing anymore." },
+  "52": { text: "You pretend you didn't hear and keep walking.\nAround the corner, one stall still has its lights on.\nSteam rises from a griddle piled with pan-fried buns and scallion pancakes. The smell drifts over in waves, and your stomach betrays you with a growl.\n\"If you want it, eat it!\" The black cat has already jumped onto the table and made off with a bun.\nThe little girl glares at the cat.\nYou decide to...",
+    choices: ["Stay strong and keep close to the girl", "Stop. Just one bite..."] },
+  "52A": { ending: "Gluttony Ending",
+    text: "You are so hungry that you can't help but start eating.\nYou savor every mouthful as everything around you slowly goes dark...\nWhat did you come here for? None of that matters now...\nAs long as there is always something to eat, that's enough... isn't it?\nSo good... so good..." },
+  "53": { choices: NEXT_EN,
+    text: "You walk on, unmoved. The black cat, now well fed, catches up.\nYou don't know how long you have been walking. The hum grows louder and louder, closer and closer—\nSuddenly it stops. Everything is silent once more.\nThe little girl stops too, and puts out an arm to hold you back.\n\"Shh! It knows.\"" },
+  "54": { choices: NEXT_EN,
+    text: "Deep in the gloom of the passage, a light appears.\nA thin, long slit, slowly widening—\nlike an eye, lifting its lid.\nThe market is slowly waking.\nIt is looking straight at you." },
+  "55": { choices: NEXT_EN,
+    text: "The eye has come to rest on you.\nIts gaze is neither fierce nor gentle. Perfectly composed, it seems to see right through you, and you cannot move." },
+  "56": { choices: NEXT_EN,
+    text: "The little girl takes a step forward, placing herself between you and the eye.\n\"Not yet.\"\nShe speaks into the depths of the passage, her voice clear and firm.\n\"No. Not this one.\"" },
+  "57": { choices: NEXT_EN,
+    text: "The hum rises again, echoing through the empty corridors.\nLike a reply, or like one long sigh.\nSlowly, the beam of light grows dim." },
+  "58": { choices: NEXT_EN,
+    text: "\"Go, quickly, while you can.\"\nThe little girl tugs at your sleeve and lowers her voice.\n\"Eyes forward.\"\n\"It only wants a look at you. But you'd better not hold its gaze for too long.\"" },
+  "59": { choices: NEXT_EN,
+    text: "You nod and start walking.\nThe light behind you stretches your shadow out, laying it along the path ahead.\nYou keep your eyes on your own shadow and do not dare look back." },
+  "60": { choices: NEXT_EN,
+    text: "As you come down the escalator, the stalls of the first floor slowly take shape before you.\nVoices all around, trucks unloading... the sounds of the city.\nThe market is awake.\nAnd at last you are back in the market you know." },
+  "61": { choices: NEXT_EN,
+    text: "The market's main entrance is right in front of you.\nThe little girl stops.\n\"This is as far as I can take you.\"" },
+  "62": { choices: NEXT_EN,
+    text: "She pulls a short length of cotton thread from her pocket and ties it around your wrist.\n\"Next time, don't let the smell of food lead you astray.\"\nThe black cat sits down at the girl's feet, curls its tail around its front paws, and looks up at you.\nAs if quietly saying goodbye." },
+  "63": { text: "You nod and step out through the market's entrance.\nThe sunlight is blinding, and with it the noise of traffic comes rushing in all at once.\nYou remember what the little girl told you. You decide to...",
+    choices: ["Walk on without looking back", "Look back, just once"] },
+  "64": { ending: "Ordinary Ending",
+    text: "You don't look back. You walk into the crowd.\nLittle by little, the bustle of the shopping streets swallows you.\nAs if nothing had ever happened.\nOnly the thin thread tied around your wrist stirs, softly, in the wind." },
+  "65": { ending: "Returned Gaze Ending",
+    text: "You look back.\nThe market is right there. Vendors call out all around it, the same as always.\nOnly there, where the wall is glowing, is an eye, narrowed to a slit.\nYou know it has seen you.\nIt remembers you now.\nEvery time you pass by from now on, you will remember: it is quietly watching you." }
+};
+
+/* =====================================================================
+   ★ 語言 ★
+   優先順序:網址參數 ?lang=en / ?lang=zh → 玩家手動選過的語言 → 瀏覽器語言。
+   瀏覽器的首選語言是中文(繁簡都算)顯示中文,其他一律顯示英文。
+   介面文字都在 UI 裡,要改措辭改這裡即可。
+   ===================================================================== */
+const UI = {
+  zh: {
+    htmlLang: 'zh-Hant',
+    pageTitle: '廚房裡的足跡會帶我通往哪裡?— 像素文字遊戲',
+    sign: ['廚房裡的足跡', '會帶我通往哪裡?'], signStep: .15,
+    title: '廚房裡的足跡會帶我通往哪裡?',
+    subtitle: 'Where Do the Traces in the Kitchen Lead?',
+    festival: '2026 巷弄藝術節',
+    prologue: '— 序章 —',
+    day: '☀ 日', night: '☾ 夜',
+    modeLabel: '切換日夜模式', langLabel: '切換語言:中文/English',
+    skip: '▶ 跳過 SKIP',
+    hint: '點擊文字可加速',
+    restart: '重新開始',
+    decoder: '市場的牆會說話:色碼翻譯機',
+    creator: '關於創作者',
+    typeSpeed: 55 // 打字速度(毫秒/字)
+  },
+  en: {
+    htmlLang: 'en',
+    pageTitle: 'Where Do the Traces in the Kitchen Lead? — A Pixel Text Game',
+    sign: ['Where Do the Traces', 'in the Kitchen Lead?'], signStep: .055,
+    title: 'Where Do the Traces in the Kitchen Lead?',
+    subtitle: '廚房裡的足跡會帶我通往哪裡?',
+    festival: '2026 Alley Art Festival',
+    prologue: '— Prologue —',
+    day: '☀ Day', night: '☾ Night',
+    modeLabel: 'Switch between day and night', langLabel: 'Switch language: 中文 / English',
+    skip: '▶ SKIP',
+    hint: 'Click the text to speed up',
+    restart: 'Start over',
+    decoder: 'The Market Walls Can Talk: Color Code Translator',
+    creator: 'About the artist',
+    typeSpeed: 24 // 英文字母多,每個字母打得比較快,整段時間才會和中文相近
+  }
+};
+
+function detectLang() {
+  const pick = v => (v || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  const fromUrl = new URLSearchParams(location.search).get('lang');
+  if (fromUrl) return pick(fromUrl);
+  try {
+    const saved = localStorage.getItem('kt-lang');
+    if (saved === 'zh' || saved === 'en') return saved;
+  } catch (e) {}
+  return pick((navigator.languages && navigator.languages[0]) || navigator.language);
+}
+let lang = detectLang();
+const ui = () => UI[lang];
+
+/* 取得某節點在目前語言下的文字(英文缺漏時退回中文) */
+function localize(id) {
+  const zh = STORY[id];
+  const en = (lang === 'en' && STORY_EN[id]) || {};
+  return {
+    text:    en.text   || zh.text,
+    ending:  en.ending || zh.ending,
+    label:   en.label  || zh.label,
+    choices: (zh.choices || []).map((c, i) => (en.choices && en.choices[i]) || c.label)
+  };
+}
+
+/* =====================================================================
    遊戲引擎(以下不需要修改)
    ===================================================================== */
 const $text    = document.getElementById('storyText');
@@ -970,11 +1223,9 @@ const $scene   = document.getElementById('scene');
 let typing = null;
 let currentNode = null;
 
-const TYPE_SPEED = 55; // 打字速度(毫秒/字)
-
 function setMode(mode) {
   document.body.dataset.mode = mode;
-  $toggle.textContent = mode === 'night' ? '☾ 夜' : '☀ 日';
+  $toggle.textContent = ui()[mode];
   drawScene(mode);
 }
 
@@ -1013,13 +1264,13 @@ function typeText(str, onDone) {
   clearInterval(typing);
   $text.textContent = '';
   $text.classList.remove('done');
-  $hint.textContent = '點擊文字可加速';
+  $hint.textContent = ui().hint;
   let i = 0;
   let finished = false;              // 防止完成後被重複觸發(會導致選項重複生成)
   typing = setInterval(() => {
     $text.textContent = str.slice(0, ++i);
     if (i >= str.length) finish();
-  }, TYPE_SPEED);
+  }, ui().typeSpeed);
 
   function finish() {
     if (finished) return;
@@ -1039,10 +1290,13 @@ function typeText(str, onDone) {
          走到的結局(ending_reached)、點開色碼翻譯機(open_decoder)。
    GA 未載入時(例如本機測試、離線)自動略過,不影響遊戲運作。 */
 function track(name, params) {
-  if (typeof gtag === 'function') gtag('event', name, params || {});
+  // 結局與選項一律以中文原文記錄,兩種語言的數據才能合併統計;語言另外記在 game_lang
+  if (typeof gtag === 'function') gtag('event', name, { ...params, game_lang: lang });
 }
 
 let currentNodeId = null; // 供選擇事件標記來源節點
+let labelNodeId = null;   // 頁尾章節標籤取自哪個節點
+let refreshScene = null;  // 切換語言時重畫目前這一幕(過場途中為 null)
 
 function findNodeId(node) {
   return Object.keys(STORY).find(k => STORY[k] === node) || '?';
@@ -1109,6 +1363,7 @@ function goTo(id, instant = false) {
     return;
   }
 
+  refreshScene = null;
   $choices.innerHTML = '';                 // 立刻收掉選項,避免重複點擊
   $text.classList.add('swapping');         // 1. 舊文字淡出
   pawRun();                                // 2. 貓掌跑過畫面
@@ -1122,31 +1377,40 @@ function goTo(id, instant = false) {
 function renderNode(node) {
   currentNode = node;
   currentNodeId = findNodeId(node);
-  if (node.label) $prog.textContent = node.label;
+  refreshScene = null;
+  if (node.label) labelNodeId = currentNodeId;
+  updateProgress();
   $choices.innerHTML = '';
 
   track('scene_view', { node_id: currentNodeId });          // 這一幕的到達
   if (node.ending) track('ending_reached', { ending: node.ending, node_id: currentNodeId });
 
-  const startText = () => typeText(node.text, () => {
+  const showChoices = () => {
+    const t = localize(currentNodeId);
     $choices.innerHTML = '';   // 保險:確保選項不會疊加
     if (node.ending) {
       const tag = document.createElement('div');
       tag.className = 'ending-tag';
-      tag.textContent = '◆ ' + node.ending + ' ◆';
+      tag.textContent = '◆ ' + t.ending + ' ◆';
       $choices.appendChild(tag);
-      addChoice('重新開始', () => {
+      addChoice(ui().restart, () => {
         track('restart', { from_ending: node.ending });
         goTo('start');
       });
       addDecoderLink();
     } else {
-      (node.choices || []).forEach(c => addChoice(c.label, () => {
+      (node.choices || []).forEach((c, i) => addChoice(t.choices[i], () => {
         track('choice_made', { node_id: currentNodeId, choice: c.label, next: c.next });
         goTo(c.next);
       }));
     }
-  });
+  };
+
+  const startText = () => {
+    typeText(localize(currentNodeId).text, showChoices);
+    // 切換語言:直接顯示整段,不重新打字
+    refreshScene = () => { typeText(localize(currentNodeId).text, showChoices); $text.onclick(); };
+  };
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (node.effect === 'awaken' && !reduce) {
@@ -1198,7 +1462,7 @@ function addDecoderLink() {
   a.href = DECODER_URL;
   a.target = '_blank';
   a.rel = 'noopener';
-  a.textContent = '市場的牆會說話:色碼翻譯機';
+  a.textContent = ui().decoder;
   a.addEventListener('click', () => track('open_decoder', { from_node: currentNodeId }));
   $choices.appendChild(a);
 
@@ -1208,10 +1472,71 @@ function addDecoderLink() {
   b.href = CREATOR_URL;
   b.target = '_blank';
   b.rel = 'noopener';
-  b.textContent = '關於創作者';
+  b.textContent = ui().creator;
   b.addEventListener('click', () => track('open_creator', { from_node: currentNodeId }));
   $choices.appendChild(b);
 }
+
+/* ===== 套用語言 ===== */
+const $sign = document.getElementById('introSign');
+const introStart = performance.now();
+
+function updateProgress() {
+  $prog.textContent = labelNodeId ? localize(labelNodeId).label : ui().prologue;
+}
+
+/* 開場招牌逐字生成;中途切換語言時扣掉已播放的時間,接續原本的節奏 */
+function drawSign() {
+  const u = ui();
+  $sign.innerHTML = '';
+  $sign.style.setProperty('--step', u.signStep + 's');
+  $sign.style.setProperty('--elapsed', (performance.now() - introStart) / 1000 + 's');
+  let i = 0;
+  u.sign.forEach(str => {
+    const line = document.createElement('div');
+    line.className = 'line';
+    [...str].forEach(ch => {
+      const s = document.createElement('span');
+      s.style.setProperty('--i', i++);
+      s.textContent = ch === ' ' ? '\u00a0' : ch;
+      line.appendChild(s);
+    });
+    $sign.appendChild(line);
+  });
+}
+
+function applyLang() {
+  const u = ui();
+  document.documentElement.lang = u.htmlLang;
+  document.title = u.pageTitle;
+  document.getElementById('title').textContent = u.title;
+  document.getElementById('subtitle').textContent = u.subtitle;
+  document.getElementById('introSub').textContent = u.subtitle;
+  document.getElementById('introSkip').textContent = u.skip;
+  document.getElementById('festival').textContent = u.festival;
+  $toggle.textContent = u[document.body.dataset.mode];
+  $toggle.setAttribute('aria-label', u.modeLabel);
+  document.querySelectorAll('.lang-switch').forEach(b => {
+    b.innerHTML = `<b class="${lang === 'zh' ? 'on' : ''}">中</b> / <b class="${lang === 'en' ? 'on' : ''}">EN</b>`;
+    b.setAttribute('aria-label', u.langLabel);
+  });
+  updateProgress();
+  drawSign();
+  if (refreshScene) refreshScene();
+}
+
+document.querySelectorAll('.lang-switch').forEach(b => b.addEventListener('click', () => {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  try { localStorage.setItem('kt-lang', lang); } catch (e) {}
+  // 手動選擇優先:拿掉網址上的 lang,重新整理才不會被改回去(utm 參數保留)
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang')) {
+    url.searchParams.delete('lang');
+    try { history.replaceState(null, '', url); } catch (e) {}
+  }
+  track('language_switch', { node_id: currentNodeId || 'intro' });
+  applyLang();
+}));
 
 window.addEventListener('resize', () => drawScene(document.body.dataset.mode));
 
@@ -1344,6 +1669,7 @@ window.addEventListener('resize', () => drawScene(document.body.dataset.mode));
     goTo('start', true); // 第一幕直接顯示,不與開場淡出重疊
   }
 
+  applyLang();
   document.getElementById('introSkip').addEventListener('click', startGame);
   let autoStarted = false;
   setTimeout(() => { autoStarted = true; startGame(); }, INTRO_DURATION);
